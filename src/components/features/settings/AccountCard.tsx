@@ -5,13 +5,13 @@ import { useState } from 'react'
 import { Badge } from '@/components/ui/Badge'
 import { ImageUploadField } from '@/components/ui/ImageUploadField'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
-import { useUpdateUser } from '@/hooks/useUpdateUser'
+import { useUpdateMyPicture } from '@/hooks/useUpdateMyPicture'
 import { resolveApiImageUrl } from '@/lib/imageUrl'
-import { ROLE_LABELS } from '@/types/auth'
+import { roleLabel } from '@/types/auth'
 
 export function AccountCard() {
   const { data: user, payload, hydrated } = useCurrentUser()
-  const updateUser = useUpdateUser()
+  const updatePicture = useUpdateMyPicture()
   const [pic, setPic] = useState<File | null>(null)
 
   if (!hydrated || !payload) {
@@ -22,22 +22,28 @@ export function AccountCard() {
 
   const displayName = user?.display ?? payload.name
 
+  // tenant ตั้งคำเรียกของตัวเองได้ (เช่น โรงงานใช้ "ไลน์ผลิต" แทน "วอร์ด")
+  const labels = user?.tenant?.labels
+
   const rows: { label: string; value: string }[] = [
     { label: 'ชื่อผู้ใช้', value: user?.username ?? '-' },
     { label: 'ชื่อที่แสดง', value: displayName },
-    { label: 'วอร์ด', value: user?.ward?.wardName ?? payload.wardId },
     {
-      label: 'โรงพยาบาล',
-      value: user?.ward?.hospital?.hosName ?? payload.hosId,
+      label: labels?.department?.th ?? 'วอร์ด',
+      value: user?.departments?.map((d) => d.name).join(', ') || '-',
+    },
+    {
+      label: labels?.tenant?.th ?? 'โรงพยาบาล',
+      value: user?.tenant?.name ?? '-',
     },
   ]
 
-  // บันทึกเฉพาะรูป — useUpdateUser invalidate ['users', id] ซึ่งเป็น query เดียวกับที่
+  // บันทึกเฉพาะรูป — useUpdateMyPicture invalidate ['me', id] ซึ่งเป็น query เดียวกับที่
   // useCurrentUser ใช้ รูปใหม่จึงขึ้นเองทั้งการ์ดนี้และ sidebar โดยไม่ต้อง refresh
   const savePic = () => {
     if (!pic) return
-    updateUser.mutate(
-      { id: payload.id, dto: { image: pic } },
+    updatePicture.mutate(
+      { id: payload.id, image: pic },
       { onSuccess: () => setPic(null) },
     )
   }
@@ -57,7 +63,7 @@ export function AccountCard() {
               {displayName.trim().charAt(0) || '?'}
             </span>
           }
-          disabled={updateUser.isPending}
+          disabled={updatePicture.isPending}
         />
 
         {pic && (
@@ -65,9 +71,9 @@ export function AccountCard() {
             type="button"
             className="btn btn-primary btn-sm"
             onClick={savePic}
-            disabled={updateUser.isPending}
+            disabled={updatePicture.isPending}
           >
-            {updateUser.isPending && (
+            {updatePicture.isPending && (
               <span className="loading loading-spinner loading-xs" />
             )}
             บันทึกรูป
@@ -85,7 +91,7 @@ export function AccountCard() {
         <div>
           <dt className="text-xs text-base-content/60">สิทธิ์</dt>
           <dd className="mt-0.5">
-            <Badge tone="info">{ROLE_LABELS[payload.role]}</Badge>
+            <Badge tone="info">{roleLabel(payload.role)}</Badge>
           </dd>
         </div>
       </dl>

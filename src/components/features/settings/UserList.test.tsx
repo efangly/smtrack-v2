@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import * as usersApi from '@/lib/api/users'
 import * as wardsApi from '@/lib/api/wards'
 import { useAuthStore } from '@/store/useAuthStore'
-import type { Role } from '@/types/auth'
+import type { Role, Tier } from '@/types/auth'
 
 import { UserList } from './UserList'
 
@@ -34,8 +34,11 @@ function signInAs(role: Role) {
       id: 'me',
       name: 'ฉัน',
       role,
-      hosId: 'h-1',
-      wardId: 'w-1',
+      tier: role === 'USER' ? 'MEMBER' : role === 'LEGACY_ADMIN' ? 'ADMIN' : (role as Tier),
+      tenantId: 'h-1',
+      tenantKind: 'HOSPITAL',
+      departmentIds: ['w-1'],
+      permissions: [],
     },
   })
 }

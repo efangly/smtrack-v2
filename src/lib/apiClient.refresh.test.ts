@@ -166,4 +166,35 @@ describe('authApiClient refresh interceptor', () => {
 
     expect(logoutSpy).toHaveBeenCalledTimes(1)
   })
+
+  it('keeps the session when refresh fails because of the network', async () => {
+    localStorage.setItem('smtrack.authToken', 'stale-token')
+    localStorage.setItem('smtrack.refreshToken', 'old-refresh')
+    jest
+      .spyOn(axiosMod, 'post')
+      .mockRejectedValue(new axiosMod.AxiosError('Network Error'))
+    apiClientModule.authApiClient.defaults.adapter = jest.fn(
+      (config: InternalAxiosRequestConfig) => make401Response(config),
+    )
+
+    await expect(
+      apiClientModule.authApiClient.get('/protected'),
+    ).rejects.toBeTruthy()
+
+    expect(localStorage.getItem('smtrack.refreshToken')).toBe('old-refresh')
+  })
+
+  it('uses the tokens another tab stored when its own refresh is rejected', async () => {
+    localStorage.setItem('smtrack.refreshToken', 'old-refresh')
+    jest.spyOn(axiosMod, 'post').mockImplementation(() => {
+      localStorage.setItem('smtrack.authToken', 'other-tab-token')
+      localStorage.setItem('smtrack.refreshToken', 'other-tab-refresh')
+      return Promise.reject(new Error('already rotated'))
+    })
+    apiClientModule.authApiClient.defaults.adapter = make401ThenSuccessAdapter()
+
+    const response = await apiClientModule.authApiClient.get('/protected')
+
+    expect(response.data).toEqual({ ok: true })
+  })
 })

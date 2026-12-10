@@ -23,12 +23,32 @@ export const ROLE_LABELS: Record<Role, string> = {
   GUEST: 'ผู้เยี่ยมชม',
 }
 
+/** auth v2 มี role ที่กำหนดเองได้ จึงเป็น string ใดก็ได้ ไม่จำกัดแค่ `Role` */
+export function roleLabel(role: string): string {
+  return (ROLE_LABELS as Record<string, string>)[role] ?? role
+}
+
+/** ระดับอำนาจของ role — auth service ตัดสินสิทธิ์ด้วยค่านี้ ไม่ใช่ชื่อ role */
+export type Tier = 'SUPER' | 'SERVICE' | 'ADMIN' | 'MEMBER' | 'GUEST'
+
+export type TenantKind =
+  | 'HOSPITAL'
+  | 'LAB'
+  | 'FACTORY'
+  | 'CLINIC'
+  | 'PHARMACY'
+  | 'OTHER'
+
+/** claim ของ access token จาก auth v2 — ใช้เพื่อแสดง/ซ่อน UI เท่านั้น */
 export interface UserJwtPayload {
   id: string
   name: string
-  role: Role
-  hosId: string
-  wardId: string
+  role: string
+  tier: Tier
+  tenantId: string
+  tenantKind: TenantKind | ''
+  departmentIds: string[]
+  permissions: string[]
   exp?: number
 }
 
@@ -49,9 +69,12 @@ export interface LoginResult {
   refreshToken: string
   id: string
   name: string | null
-  hosId: string
-  wardId: string
-  role: Role
+  tenantId: string
+  departmentIds: string[]
+  role: string
+  tier: Tier
+  tenantKind: TenantKind | ''
+  permissions: string[]
   pic: string | null
 }
 

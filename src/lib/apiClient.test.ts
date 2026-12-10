@@ -141,3 +141,25 @@ describe('attachAuthHeader', () => {
     expect(result.headers.get('Authorization')).toBeUndefined()
   })
 })
+
+describe('202 restoring from archive', () => {
+  it('throws RestoringError instead of returning empty data', async () => {
+    const { RestoringError, unwrapEnvelope } = await import('./apiClient')
+
+    expect(() =>
+      unwrapEnvelope({
+        status: 202,
+        data: { success: true, data: null, retryAfterSeconds: 5 },
+      } as never),
+    ).toThrow(RestoringError)
+  })
+
+  it('is retried after the delay the server asked for', async () => {
+    const { ApiError, RestoringError } = await import('./apiClient')
+    const { retryDelay, shouldRetry } = await import('./queryClient')
+
+    expect(shouldRetry(3, new RestoringError(5))).toBe(true)
+    expect(retryDelay(0, new RestoringError(5))).toBe(5000)
+    expect(shouldRetry(0, new ApiError('nope', 403))).toBe(false)
+  })
+})

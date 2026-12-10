@@ -30,9 +30,9 @@ type ViewMode = 'table' | 'map'
 
 export function HospitalList() {
   const hydrated = useHydrated()
-  const role = useAuthStore((state) => state.payload?.role)
-  const canManage = hydrated && canManageHospitals(role)
-  const canDelete = hydrated && canDeleteHospital(role)
+  const user = useAuthStore((state) => state.payload)
+  const canManage = hydrated && canManageHospitals(user)
+  const canDelete = hydrated && canDeleteHospital(user)
 
   const { data: hospitals, isLoading, isError } = useHospitals()
   const { statsByHospitalId } = useHospitalDeviceStats()

@@ -54,7 +54,7 @@ test.describe('settings', () => {
     await accountLink.click()
 
     await expect(page).toHaveURL('/settings/account')
-    await expect(accountLink).toHaveClass(/menu-active/)
+    await expect(accountLink).toHaveAttribute('aria-current', 'page')
   })
 
   for (const subPage of SUB_PAGES) {

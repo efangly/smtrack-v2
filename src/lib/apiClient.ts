@@ -4,7 +4,11 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from 'axios'
 
-import { getStoredRefreshToken, getStoredToken } from '@/lib/authToken'
+import {
+  getStoredRefreshToken,
+  getStoredToken,
+  isTokenExpired,
+} from '@/lib/authToken'
 import { useAuthStore } from '@/store/useAuthStore'
 import type { RefreshResult } from '@/types/auth'
 
@@ -26,6 +30,20 @@ export class ApiError extends Error {
     this.statusCode = statusCode
     this.path = path
     this.config = config
+  }
+}
+
+/**
+ * 202 ไม่ใช่ error: backend กำลังดึงข้อมูลช่วงเก่ากลับจาก archive ต้องรอ
+ * `retryAfterSeconds` แล้วยิง URL เดิมซ้ำ (ดู retry ใน `queryClient.ts`)
+ */
+export class RestoringError extends Error {
+  retryAfterSeconds: number
+
+  constructor(retryAfterSeconds: number) {
+    super('กำลังดึงข้อมูลย้อนหลังจาก archive กรุณารอสักครู่')
+    this.name = 'RestoringError'
+    this.retryAfterSeconds = retryAfterSeconds
   }
 }
 
@@ -55,6 +73,10 @@ export function stripJsonContentTypeForFormData(
 // { success, message, data, timestamp, statusCode } — unwrap to the payload
 // so callers can parse `data` directly as the resource shape.
 export function unwrapEnvelope(response: AxiosResponse): AxiosResponse {
+  // ต้องเช็คก่อนอ่าน data ไม่งั้น `data: null` จะถูกเข้าใจว่าไม่มีข้อมูล
+  if (response.status === 202 && response.data?.retryAfterSeconds) {
+    throw new RestoringError(Number(response.data.retryAfterSeconds))
+  }
   if (
     response.data &&
     typeof response.data === 'object' &&
@@ -79,11 +101,16 @@ export interface EnvelopeResponse<T = unknown> extends AxiosResponse<T> {
 export function toApiError(error: unknown): unknown {
   if (axios.isAxiosError(error) && error.response) {
     const body = error.response.data as
-      | { message?: string | string[]; statusCode?: number; path?: string }
+      | {
+          message?: string | string[]
+          error?: string
+          statusCode?: number
+          path?: string
+        }
       | undefined
     const message = Array.isArray(body?.message)
       ? body.message.join(', ')
-      : (body?.message ?? error.message)
+      : (body?.message ?? body?.error ?? error.message)
     return new ApiError(
       message,
       body?.statusCode ?? error.response.status,
@@ -166,6 +193,58 @@ async function performRefresh(refreshToken: string): Promise<RefreshResult> {
   return raw.data.data
 }
 
+// เน็ตหลุดหรือ server ล่มชั่วคราวไม่ได้แปลว่า session ใช้ไม่ได้ — access token
+// อายุ 15 นาที ถ้า logout ทุกครั้งที่ refresh พลาด ผู้ใช้จะหลุดบ่อยมาก
+function isTransientError(error: unknown): boolean {
+  if (!axios.isAxiosError(error)) return false
+  const status = error.response?.status
+  return status === undefined || status === 429 || status >= 500
+}
+
+/**
+ * ต่ออายุ token แบบ single-flight ทั้งแท็บ ใช้ร่วมกันทั้ง REST และ SSE ถ้า refresh
+ * ถูกปฏิเสธจะ logout แล้วพาไปหน้า login
+ */
+export function refreshSession(): Promise<RefreshResult> {
+  if (refreshPromise) return refreshPromise
+
+  const refreshToken = getStoredRefreshToken()
+  if (!refreshToken) {
+    redirectToLogin()
+    return Promise.reject(new ApiError('กรุณาเข้าสู่ระบบอีกครั้ง', 401))
+  }
+
+  refreshPromise = performRefresh(refreshToken)
+    .catch((error) => {
+      // อีกแท็บ refresh ไปก่อนด้วย refresh token ตัวเดียวกัน — ใช้ token คู่ใหม่
+      // ที่แท็บนั้นเก็บไว้แทน
+      const latestRefresh = getStoredRefreshToken()
+      const latestToken = getStoredToken()
+      if (latestToken && latestRefresh && latestRefresh !== refreshToken) {
+        return { token: latestToken, refreshToken: latestRefresh }
+      }
+      if (!isTransientError(error)) redirectToLogin()
+      throw error
+    })
+    .then((result) => {
+      useAuthStore.getState().setTokens(result.token, result.refreshToken)
+      return result
+    })
+    .finally(() => {
+      refreshPromise = null
+    })
+
+  return refreshPromise
+}
+
+/** ต่ออายุก่อนเรียกของที่ refresh เองไม่ได้ตอนเจอ 401 เช่น EventSource */
+export async function ensureFreshAccessToken(): Promise<void> {
+  const token = getStoredToken()
+  if (token && isTokenExpired(token) && getStoredRefreshToken()) {
+    await refreshSession()
+  }
+}
+
 // ผูก interceptor นี้กับทั้ง apiClient และ authApiClient เพราะ endpoint ข้อมูลจริง
 // ส่วนใหญ่ (devices, probes, telemetry, ...) เรียกผ่าน apiClient ไม่ใช่ authApiClient
 // — refreshPromise ยังเป็นตัวแปรเดียวร่วมกันข้ามทั้งสอง client เพื่อ dedup ให้ยิง
@@ -177,37 +256,17 @@ function attachRefreshInterceptor(client: AxiosInstance): void {
       const { status, config } = extractErrorContext(error)
 
       const isAuthEndpoint =
-        config?.url === '/login' || config?.url === '/refresh'
+        config?.url === '/login' ||
+        config?.url === '/refresh' ||
+        config?.url === '/logout'
 
       if (status !== 401 || !config || config._retry || isAuthEndpoint) {
         return Promise.reject(error)
       }
 
-      const refreshToken = getStoredRefreshToken()
-      if (!refreshToken) {
-        redirectToLogin()
-        return Promise.reject(error)
-      }
-
-      try {
-        if (!refreshPromise) {
-          refreshPromise = performRefresh(refreshToken)
-            .then((result) => {
-              useAuthStore.getState().setTokens(result.token, result.refreshToken)
-              return result
-            })
-            .finally(() => {
-              refreshPromise = null
-            })
-        }
-        await refreshPromise
-
-        config._retry = true
-        return client(config)
-      } catch (refreshError) {
-        redirectToLogin()
-        return Promise.reject(refreshError)
-      }
+      await refreshSession()
+      config._retry = true
+      return client(config)
     },
   )
 }

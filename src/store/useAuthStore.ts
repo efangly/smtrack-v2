@@ -33,7 +33,7 @@ export const useAuthStore = create<AuthState>((set) => {
     refreshToken: getStoredRefreshToken(),
     payload: decode(initialToken),
     login: (result) => {
-      setStoredToken(result.token)
+      setStoredToken(result.token, result.refreshToken)
       setStoredRefreshToken(result.refreshToken)
       set({
         token: result.token,
@@ -42,7 +42,7 @@ export const useAuthStore = create<AuthState>((set) => {
       })
     },
     setTokens: (token, refreshToken) => {
-      setStoredToken(token)
+      setStoredToken(token, refreshToken)
       setStoredRefreshToken(refreshToken)
       set({ token, refreshToken, payload: decode(token) })
     },

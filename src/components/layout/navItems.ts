@@ -17,9 +17,10 @@ import {
 import {
   canManageDevices,
   canManageHospitals,
+  canManageService,
   canManageUsers,
+  type PermissionSubject,
 } from '@/lib/permissions'
-import type { Role } from '@/types/auth'
 
 export interface NavItem {
   href: string
@@ -27,20 +28,20 @@ export interface NavItem {
   icon: LucideIcon
   /** เมนูย่อยที่กางอยู่ใต้เมนูนี้ */
   children?: NavItem[]
-  /** ถ้ากำหนดไว้ เมนูจะโชว์เฉพาะ role ที่ผ่านเงื่อนไข (ไม่กำหนด = ทุกคนเห็น) */
-  can?: (role: Role | undefined | null) => boolean
+  /** ถ้ากำหนดไว้ เมนูจะโชว์เฉพาะผู้ใช้ที่ผ่านเงื่อนไข (ไม่กำหนด = ทุกคนเห็น) */
+  can?: (user: PermissionSubject) => boolean
 }
 
 export const NAV_ITEMS: NavItem[] = [
   { href: '/', label: 'ภาพรวม', icon: LayoutDashboard },
   { href: '/devices', label: 'อุปกรณ์', icon: Cpu },
   { href: '/notifications', label: 'การแจ้งเตือน', icon: Bell },
-  { href: '/repairs', label: 'แจ้งซ่อม', icon: Wrench, can: canManageDevices },
+  { href: '/repairs', label: 'แจ้งซ่อม', icon: Wrench, can: canManageService },
   {
     href: '/warranty',
     label: 'จัดการประกัน',
     icon: ShieldCheck,
-    can: canManageDevices,
+    can: canManageService,
   },
 ]
 
@@ -83,6 +84,7 @@ export const SETTINGS_ITEM: NavItem = {
       href: '/settings/backup',
       label: 'Backup / Archive',
       icon: Archive,
+      can: canManageService,
     },
   ],
 }

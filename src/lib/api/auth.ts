@@ -1,7 +1,8 @@
 import { z } from 'zod'
 
-import { authApiClient } from '@/lib/apiClient'
+import { authApiClient, ensureFreshAccessToken } from '@/lib/apiClient'
 import { hasFile, toFormData } from '@/lib/api/formData'
+import { getStoredRefreshToken } from '@/lib/authToken'
 import { UserSchema, type CreateUserInput, type User } from '@/lib/api/users'
 import type { LoginRequest, LoginResult, RefreshResult } from '@/types/auth'
 
@@ -13,6 +14,14 @@ export async function login(payload: LoginRequest): Promise<LoginResult> {
 export async function refreshTokens(token: string): Promise<RefreshResult> {
   const { data } = await authApiClient.post('/refresh', { token })
   return data as RefreshResult
+}
+
+/** เพิกถอน refresh token ฝั่ง server — การล้าง token ฝั่ง client ผู้เรียกทำเอง */
+export async function revokeSession(): Promise<void> {
+  await ensureFreshAccessToken()
+  const token = getStoredRefreshToken()
+  if (!token) return
+  await authApiClient.post('/logout', { token }, { timeout: 5000 })
 }
 
 // POST /auth/register เป็น endpoint สาธารณะและรับไฟล์ `image` ได้ ต่างจาก POST /auth/user

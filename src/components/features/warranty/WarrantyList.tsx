@@ -15,7 +15,7 @@ import { useUpdateWarranty } from '@/hooks/useUpdateWarranty'
 import { useWarranties } from '@/hooks/useWarranties'
 import { useDevices } from '@/hooks/useDevices'
 import { usePaginationParams } from '@/hooks/usePaginationParams'
-import { canManageDevices } from '@/lib/permissions'
+import { canManageService } from '@/lib/permissions'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useHydrated } from '@/hooks/useHydrated'
 
@@ -41,8 +41,8 @@ function ExpiryBadge({ expire }: { expire: string }) {
 
 export function WarrantyList() {
   const hydrated = useHydrated()
-  const role = useAuthStore((state) => state.payload?.role)
-  const canManage = hydrated && canManageDevices(role)
+  const user = useAuthStore((state) => state.payload)
+  const canManage = hydrated && canManageService(user)
 
   const [keyword, setKeyword] = useState('')
   // debounce คำค้นก่อนยิง request — search เป็น server-side (?search=) แล้ว

@@ -1,3 +1,4 @@
+import { PendingApprovalGate } from '@/components/features/auth/PendingApprovalGate'
 import { RealtimeFeedProvider } from '@/components/features/realtime/RealtimeFeedProvider'
 import { NotificationToastEmitter } from '@/components/features/notifications/NotificationToastEmitter'
 import { Sidebar } from '@/components/layout/Sidebar'
@@ -17,7 +18,7 @@ export default function MainLayout({
           <Topbar />
           <main className="flex-1">
             <div className="mx-auto w-full max-w-[1920px] p-2 md:p-4">
-              {children}
+              <PendingApprovalGate>{children}</PendingApprovalGate>
             </div>
           </main>
         </div>

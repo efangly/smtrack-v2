@@ -69,8 +69,8 @@ function DiffCell({ diff }: { diff: FieldDiff | null }) {
 
 export function DeviceAuditTable({ staticName }: { staticName: string }) {
   const hydrated = useHydrated()
-  const role = useAuthStore((state) => state.payload?.role)
-  const canManage = hydrated && canManageDevices(role)
+  const user = useAuthStore((state) => state.payload)
+  const canManage = hydrated && canManageDevices(user)
 
   const { page, limit, setPage, setLimit } = usePaginationParams('audit')
   const {

@@ -10,14 +10,14 @@ import { resolveApiImageUrl } from '@/lib/imageUrl'
 export function SidebarBrand() {
   const { data: user, hydrated } = useCurrentUser()
 
-  const hospital = user?.ward?.hospital
-  const logoUrl = hydrated ? resolveApiImageUrl(hospital?.hosPic) : null
+  const tenant = user?.tenant
+  const logoUrl = hydrated ? resolveApiImageUrl(tenant?.pic) : null
 
   return (
     <div className="flex items-center gap-3 border-b border-base-300 bg-linear-to-b from-primary/5 to-transparent px-5 py-4">
       <Avatar
         src={logoUrl}
-        alt={hospital?.hosName ?? 'โลโก้โรงพยาบาล'}
+        alt={tenant?.name ?? 'โลโก้องค์กร'}
         shape="square"
         fit="contain"
         fallback={
@@ -32,7 +32,7 @@ export function SidebarBrand() {
           SMtrack Dashboard
         </Link>
         <span className="block truncate text-[0.73rem] text-base-content/50">
-          {hospital?.hosName ?? 'IoT telemetry monitoring'}
+          {tenant?.name ?? 'IoT telemetry monitoring'}
         </span>
       </div>
     </div>

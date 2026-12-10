@@ -11,7 +11,7 @@ import { usePaginationParams } from '@/hooks/usePaginationParams'
 import { useUpdateRepair } from '@/hooks/useUpdateRepair'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useHydrated } from '@/hooks/useHydrated'
-import { canManageDevices } from '@/lib/permissions'
+import { canManageService } from '@/lib/permissions'
 
 import {
   RepairFormDialog,
@@ -20,8 +20,8 @@ import {
 
 export function RepairList({ serial }: { serial: string }) {
   const hydrated = useHydrated()
-  const role = useAuthStore((state) => state.payload?.role)
-  const canManage = hydrated && canManageDevices(role)
+  const user = useAuthStore((state) => state.payload)
+  const canManage = hydrated && canManageService(user)
 
   const { page, limit, setPage, setLimit } = usePaginationParams('repairs')
   const {

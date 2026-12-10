@@ -32,8 +32,8 @@ import { UserFormDialog, type UserFormDialogHandle } from './UserFormDialog'
 
 export function UserList() {
   const hydrated = useHydrated()
-  const role = useAuthStore((state) => state.payload?.role)
-  const canManage = hydrated && canManageUsers(role)
+  const user = useAuthStore((state) => state.payload)
+  const canManage = hydrated && canManageUsers(user)
 
   const { data: users, isLoading, isError } = useUsers()
   const createUser = useCreateUser()

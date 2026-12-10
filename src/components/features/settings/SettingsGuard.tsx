@@ -6,28 +6,30 @@ import { useHydrated } from '@/hooks/useHydrated'
 import {
   canManageDevices,
   canManageHospitals,
+  canManageService,
   canManageUsers,
   canManageWards,
+  type PermissionSubject,
 } from '@/lib/permissions'
 import { useAuthStore } from '@/store/useAuthStore'
-import type { Role } from '@/types/auth'
 
 // รับเป็น key แทน predicate เพราะหน้าที่เรียกใช้เป็น Server Component
 // ซึ่งส่ง function ข้ามไปยัง Client Component ไม่ได้
-const CHECKS: Record<string, (role: Role | undefined | null) => boolean> = {
+const CHECKS: Record<string, (user: PermissionSubject) => boolean> = {
   users: canManageUsers,
   wards: canManageWards,
   hospitals: canManageHospitals,
   devices: canManageDevices,
-  repairs: canManageDevices,
-  warranty: canManageDevices,
+  repairs: canManageService,
+  warranty: canManageService,
+  backup: canManageService,
   firmware: canManageDevices,
 }
 
 export type SettingsPermission = keyof typeof CHECKS
 
 /**
- * กันหน้าตั้งค่าตาม role ฝั่ง client — `src/proxy.ts` เช็คแค่ว่ามี token cookie
+ * กันหน้าตามสิทธิ์ ฝั่ง client — `src/proxy.ts` เช็คแค่ว่ามี token cookie
  * ไม่ได้เช็ค role จึงต้องกันอีกชั้นที่นี่ (backend มี RolesGuard เป็นด่านจริงอยู่แล้ว)
  */
 export function SettingsGuard({
@@ -38,7 +40,7 @@ export function SettingsGuard({
   children: ReactNode
 }) {
   const hydrated = useHydrated()
-  const role = useAuthStore((state) => state.payload?.role)
+  const user = useAuthStore((state) => state.payload)
 
   if (!hydrated) {
     return (
@@ -48,7 +50,7 @@ export function SettingsGuard({
     )
   }
 
-  if (!CHECKS[permission](role)) {
+  if (!CHECKS[permission](user)) {
     return (
       <div className="alert alert-warning">
         <span>คุณไม่มีสิทธิ์เข้าถึงหน้านี้</span>

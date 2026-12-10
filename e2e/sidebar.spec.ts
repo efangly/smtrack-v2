@@ -10,7 +10,7 @@ test('sidebar renders nav links and highlights the active route on desktop', asy
 
   await expect(page.getByRole('link', { name: 'ภาพรวม' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'การแจ้งเตือน' })).toBeVisible()
-  // ผู้ใช้ทดสอบ (E2E_ADMIN_USERNAME) ต้องมี role ผ่าน canManageDevices ถึงจะเห็น 2 เมนูนี้
+  // ผู้ใช้ทดสอบ (E2E_ADMIN_USERNAME) ต้องมี role ผ่าน canManageService (SUPER/SERVICE) ถึงจะเห็น 2 เมนูนี้
   await expect(
     page.getByRole('link', { name: 'แจ้งซ่อม', exact: true }),
   ).toBeVisible()
@@ -20,9 +20,7 @@ test('sidebar renders nav links and highlights the active route on desktop', asy
 
   await page.getByRole('link', { name: 'การแจ้งเตือน' }).click()
   await expect(page).toHaveURL('/notifications')
-  await expect(page.getByRole('link', { name: 'การแจ้งเตือน' })).toHaveClass(
-    /menu-active/,
-  )
+  await expect(page.getByRole('link', { name: 'การแจ้งเตือน' })).toHaveAttribute('aria-current', 'page')
 })
 
 test('mobile hamburger toggles the sidebar drawer', async ({ page }) => {

@@ -39,8 +39,8 @@ const TEXT_FIELDS: { key: keyof DeviceConfigInput; label: string }[] = [
 
 export function DeviceConfigPanel({ deviceId }: { deviceId: string }) {
   const hydrated = useHydrated()
-  const role = useAuthStore((state) => state.payload?.role)
-  const canManage = hydrated && canManageDevices(role)
+  const user = useAuthStore((state) => state.payload)
+  const canManage = hydrated && canManageDevices(user)
 
   const { data: config, isLoading, isError, error } = useDeviceConfig(deviceId)
   const notFound = error instanceof ApiError && error.statusCode === 404

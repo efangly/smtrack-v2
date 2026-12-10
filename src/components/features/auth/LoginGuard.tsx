@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 
 import { useHydrated } from '@/hooks/useHydrated'
+import { getSessionExpiry } from '@/lib/authToken'
 import { useAuthStore } from '@/store/useAuthStore'
 
 /**
@@ -12,7 +13,7 @@ import { useAuthStore } from '@/store/useAuthStore'
  * request ใหม่ proxy จึงไม่ได้รันซ้ำ ต้องกันอีกชั้นที่ client ทั้งตอน mount
  * ปกติ และตอนหน้าโดน restore แบบ bfcache (pageshow + persisted)
  *
- * เช็ค `exp` ของ token ประกอบ (ไม่ใช่แค่ว่ามี token) เพื่อกัน redirect loop
+ * เช็คอายุ session (refresh token) ประกอบ (ไม่ใช่แค่ว่ามี token) เพื่อกัน redirect loop
  * กับ `proxy.ts` ที่เช็ค cookie — ถ้า token ใน store หมดอายุไปแล้วแต่ยังค้างอยู่
  * (เช่น token เก่าก่อนแก้ cookie max-age ให้ตรงกับ exp) ต้อง logout() เคลียร์
  * ทิ้งแทนที่จะ replace('/') ไปเจอ proxy เด้งกลับมา `/login` วนไม่จบ
@@ -27,9 +28,9 @@ export function LoginGuard({ children }: { children: ReactNode }) {
   const router = useRouter()
   const hydrated = useHydrated()
   const token = useAuthStore((state) => state.token)
-  const exp = useAuthStore((state) => state.payload?.exp)
+  const refreshToken = useAuthStore((state) => state.refreshToken)
   const logout = useAuthStore((state) => state.logout)
-  const valid = isTokenValid(token, exp)
+  const valid = isTokenValid(token, getSessionExpiry(token, refreshToken))
 
   useEffect(() => {
     if (!hydrated) return
@@ -46,7 +47,8 @@ export function LoginGuard({ children }: { children: ReactNode }) {
     const handlePageShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return
       const state = useAuthStore.getState()
-      if (isTokenValid(state.token, state.payload?.exp)) {
+      const expiry = getSessionExpiry(state.token, state.refreshToken)
+      if (isTokenValid(state.token, expiry)) {
         router.replace('/')
       }
     }

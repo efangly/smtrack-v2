@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 import { NAV_ITEMS, SETTINGS_ITEM } from '../src/components/layout/navItems'
+import { ROLE_LABELS } from '../src/types/auth'
 
 const username = process.env.E2E_ADMIN_USERNAME
 const password = process.env.E2E_ADMIN_PASSWORD
@@ -28,7 +29,15 @@ test.describe('login (admin)', () => {
   }) => {
     await page.getByRole('button', { name: 'เมนูผู้ใช้' }).click()
     await expect(
-      page.getByText(/^(SUPER|SERVICE|ADMIN|USER|LEGACY_ADMIN|LEGACY_USER|GUEST)$/),
+      page
+        .getByRole('menu')
+        .getByText(
+          new RegExp(
+            `^(${Object.values(ROLE_LABELS)
+              .map((label) => label.replace(/[()]/g, '\\$&'))
+              .join('|')})$`,
+          ),
+        ),
     ).toBeVisible()
   })
 
@@ -43,13 +52,20 @@ test.describe('login (admin)', () => {
     // environment are not menu bugs — only fail on genuine JS errors
     const isNavError = (text: string) => !/net::ERR_|Failed to load resource/.test(text)
 
-    for (const item of [...NAV_ITEMS, SETTINGS_ITEM]) {
-      await page.getByRole('link', { name: item.label }).click()
+    for (const item of NAV_ITEMS) {
+      await page.getByRole('link', { name: item.label, exact: true }).click()
       await expect(page).toHaveURL(item.href)
-      await expect(page.getByRole('link', { name: item.label })).toHaveClass(
-        /menu-active/,
-      )
+      await expect(
+        page.getByRole('link', { name: item.label, exact: true }),
+      ).toHaveAttribute('aria-current', 'page')
     }
+
+    // "ตั้งค่า" เป็นหัวข้อพับ ไม่ใช่ลิงก์
+    await page.getByText(SETTINGS_ITEM.label, { exact: true }).click()
+    const account = page.getByRole('link', { name: 'บัญชีของฉัน' })
+    await account.click()
+    await expect(page).toHaveURL('/settings/account')
+    await expect(account).toHaveAttribute('aria-current', 'page')
 
     expect(errors.filter(isNavError)).toEqual([])
   })

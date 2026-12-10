@@ -138,6 +138,13 @@ npm test
 - DaisyUI hardcode font-size ใน layer ของตัวเอง จึง override ไว้ใน `globals.css` ด้วย (`.btn`, `.input-*`, `.table-*`, `.badge-*` ฯลฯ) — ถ้าเพิ่ม component ของ daisy ตัวใหม่ที่มีขนาด font ต้องเพิ่ม override คู่กัน
 - ค่า px ใน JS (recharts tick, Avatar, แผนที่) ปรับเองแล้ว
 
+### Auth v2 (กำลังย้าย ดู `docs/plans/multi-product.md`)
+
+- token มี `tier`, `tenantId`, `departmentIds` (ไม่มี `hosId`/`wardId` แล้ว) และ role เป็น string ใดก็ได้ แสดงด้วย `roleLabel()`
+- access token อายุ 15 นาที — อายุ cookie และ session ใช้ `exp` ของ **refresh token** (`getSessionExpiry`)
+- refresh มีทางเดียวคือ `refreshSession()` ใน `src/lib/apiClient.ts` (single-flight) logout เฉพาะเมื่อ server ปฏิเสธ ไม่ใช่เมื่อเน็ตหลุด
+- 202 จาก `/log` ถูกโยนเป็น `RestoringError` และ TanStack Query retry ตาม `retryAfterSeconds`
+
 ### SSE stream การแจ้งเตือน
 
 - `/stream?channels=device,notification` มี EventSource **ตัวเดียวทั้งแอป** อยู่ที่ `RealtimeFeedProvider` (`src/components/features/realtime/RealtimeFeedProvider.tsx`, mount ใน `src/app/(main)/layout.tsx`) ผลลัพธ์ฝั่งการแจ้งเตือนเก็บใน `src/store/useNotificationFeedStore.ts` ส่วน event `device` ใช้ patch React Query cache ของ `['devices']` ตรง ๆ — `src/app/(main)/layout.tsx` ยัง mount `NotificationToastEmitter` (`src/components/features/notifications/NotificationToastEmitter.tsx`) คู่กันเพื่อโชว์ toast ของแจ้งเตือนที่เข้ามาระหว่างเปิดแอป
@@ -166,7 +173,7 @@ npm test
 - `<h1>ตั้งค่า</h1>` อยู่ที่ `src/app/(main)/settings/layout.tsx` **ที่เดียว** — หน้าย่อยใส่ได้แค่หัวข้อระดับการ์ด
 - เมนูย่อยประกาศใน `NavItem.children` (`src/components/layout/navItems.ts`) พร้อม `can` predicate ส่วน `SidebarNav` เป็นตัวกรองตาม role (ต้องผ่าน `useHydrated()` ก่อน ไม่งั้น hydration ไม่ตรง)
 - `src/proxy.ts` เช็คแค่ว่ามี token cookie **ไม่ได้เช็ค role** — หน้าที่จำกัดสิทธิ์ต้องครอบด้วย `SettingsGuard` (รับ prop เป็น key ไม่ใช่ function เพราะ page เป็น Server Component ส่ง function ข้าม boundary ไม่ได้)
-- สิทธิ์ใน `src/lib/permissions.ts` ต้องตรงกับ `RolesGuard` ของ smtrack-authentication เสมอ — มี `src/lib/permissions.test.ts` ล็อกตารางนี้ไว้
+- สิทธิ์ใน `src/lib/permissions.ts`: route ของ `/auth` ตัดสินด้วย `tier` ส่วน `/log` ตัดสินด้วยชื่อ `role` (ฟังก์ชันรับ user ทั้งก้อน ไม่ใช่ role) — มี `src/lib/permissions.test.ts` ล็อกตารางนี้ไว้
 - `/settings/devices` เป็นทะเบียนอุปกรณ์ (เพิ่ม/แก้ไข) ส่วน `/devices` ยังเป็นหน้า monitoring เหมือนเดิม — backend ไม่มี endpoint ลบอุปกรณ์
 - `/settings/firmware` จัดการคลังเฟิร์มแวร์ (แยกจาก `hardware.firmware` ที่เป็นเวอร์ชันติดตั้งจริงบนอุปกรณ์แต่ละตัวใน `DeviceFormDialog`) — `version` เป็นค่าคงที่หลังสร้าง (แก้ไม่ได้, backend เมินถ้าส่งไปตอนอัปเดต), อัปโหลดซ้ำ version เดิมได้ 409, ดาวน์โหลดไฟล์ต้องลิงก์ตรงไป `GET /firmware/download/:version` (stream binary ดิบ ไม่ผ่าน `apiClient`/envelope)
 

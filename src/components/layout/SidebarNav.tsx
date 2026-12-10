@@ -17,19 +17,19 @@ const NAV_LINK = 'gap-3 rounded-lg border-l-2 font-medium transition-colors'
 export function SidebarNav() {
   const pathname = usePathname()
   const hydrated = useHydrated()
-  const role = useAuthStore((state) => state.payload?.role)
+  const user = useAuthStore((state) => state.payload)
   const SettingsIcon = SETTINGS_ITEM.icon
 
   const isActive = (href: string) =>
     href === '/' ? pathname === '/' : pathname.startsWith(href)
 
-  // ก่อน hydrate ยังไม่รู้ role (token อ่านจาก localStorage) — โชว์เฉพาะเมนูที่ทุกคน
+  // ก่อน hydrate ยังไม่รู้สิทธิ์ (token อ่านจาก localStorage) — โชว์เฉพาะเมนูที่ทุกคน
   // เห็นได้ ไม่งั้น markup ฝั่ง server กับ client จะไม่ตรงกัน
   const visibleNavItems = NAV_ITEMS.filter(
-    (item) => !item.can || (hydrated && item.can(role)),
+    (item) => !item.can || (hydrated && item.can(user)),
   )
   const settingsChildren = (SETTINGS_ITEM.children ?? []).filter(
-    (child) => !child.can || (hydrated && child.can(role)),
+    (child) => !child.can || (hydrated && child.can(user)),
   )
 
   return (
@@ -43,6 +43,7 @@ export function SidebarNav() {
             <Link
               href={item.href}
               className={`${NAV_LINK} ${isActive(item.href) ? NAV_ACTIVE : NAV_IDLE}`}
+              aria-current={isActive(item.href) ? 'page' : undefined}
             >
               <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
               {item.label}
@@ -69,6 +70,7 @@ export function SidebarNav() {
                   <Link
                     href={child.href}
                     className={`${NAV_LINK} ${pathname === child.href ? NAV_ACTIVE : NAV_IDLE}`}
+                    aria-current={pathname === child.href ? 'page' : undefined}
                   >
                     <ChildIcon
                       className="h-5 w-5 shrink-0"

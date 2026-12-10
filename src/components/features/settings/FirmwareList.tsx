@@ -27,8 +27,8 @@ import {
 
 export function FirmwareList() {
   const hydrated = useHydrated()
-  const role = useAuthStore((state) => state.payload?.role)
-  const canManage = hydrated && canManageDevices(role)
+  const user = useAuthStore((state) => state.payload)
+  const canManage = hydrated && canManageDevices(user)
 
   const { page, limit, setPage, setLimit } = usePaginationParams()
   const { data: firmwares, isLoading, isError } = useFirmwares({

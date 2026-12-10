@@ -17,8 +17,8 @@ import { WardFormDialog, type WardFormDialogHandle } from './WardFormDialog'
 
 export function HospitalWardsSection({ hospitalId }: { hospitalId: string }) {
   const hydrated = useHydrated()
-  const role = useAuthStore((state) => state.payload?.role)
-  const canManage = hydrated && canManageWards(role)
+  const user = useAuthStore((state) => state.payload)
+  const canManage = hydrated && canManageWards(user)
 
   const { data: wards, isLoading } = useWards()
   const createWard = useCreateWard()

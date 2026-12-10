@@ -12,8 +12,8 @@ import type { SwapDeviceInput } from '@/lib/api/devices'
 
 export function SwapDeviceDialog({ staticName }: { staticName: string }) {
   const hydrated = useHydrated()
-  const role = useAuthStore((state) => state.payload?.role)
-  const canManage = hydrated && canManageDevices(role)
+  const user = useAuthStore((state) => state.payload)
+  const canManage = hydrated && canManageDevices(user)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const swapDevice = useSwapDevice(staticName)
 
