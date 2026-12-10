@@ -42,9 +42,10 @@ export function NotificationToastEmitter() {
     }
 
     for (const notification of [...newItems].reverse()) {
-      toast.custom((t) => (
-        <NotificationToastBody t={t} notification={notification} />
-      ))
+      toast.custom(
+        (t) => <NotificationToastBody t={t} notification={notification} />,
+        { position: 'bottom-left' },
+      )
     }
 
     lastSeenId.current = items[0].id

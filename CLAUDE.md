@@ -134,7 +134,7 @@ npm test
 
 ### ขนาดตัวอักษร
 
-- type scale ของ Tailwind (`--text-*`) และ `body` ถูกลดเหลือ 80% ที่ `@theme inline` ใน `src/app/globals.css` โดยไม่แตะ `html` เพื่อไม่ให้ rem ของ spacing เปลี่ยน
+- type scale ของ Tailwind (`--text-*`) และ `body` ถูกลดเหลือ 88% ที่ `@theme inline` ใน `src/app/globals.css` โดยไม่แตะ `html` เพื่อไม่ให้ rem ของ spacing เปลี่ยน
 - DaisyUI hardcode font-size ใน layer ของตัวเอง จึง override ไว้ใน `globals.css` ด้วย (`.btn`, `.input-*`, `.table-*`, `.badge-*` ฯลฯ) — ถ้าเพิ่ม component ของ daisy ตัวใหม่ที่มีขนาด font ต้องเพิ่ม override คู่กัน
 - ค่า px ใน JS (recharts tick, Avatar, แผนที่) ปรับเองแล้ว
 

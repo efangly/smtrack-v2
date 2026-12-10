@@ -28,10 +28,10 @@ export function SidebarBrand() {
       />
 
       <div className="min-w-0">
-        <Link href="/" className="block truncate font-semibold text-xl">
+        <Link href="/" className="block truncate font-semibold text-[1.21rem]">
           SMtrack Dashboard
         </Link>
-        <span className="block truncate text-xs text-base-content/50">
+        <span className="block truncate text-[0.73rem] text-base-content/50">
           {hospital?.hosName ?? 'IoT telemetry monitoring'}
         </span>
       </div>

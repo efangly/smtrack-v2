@@ -25,15 +25,20 @@ export function NotificationToastBody({
     <div
       // surface-card ให้ขอบ/เงามาแล้ว ไม่ต้องประกาศ border ซ้ำ
       data-accent={tone === 'error' ? 'active' : 'quiet'}
-      className={`accent-bar card surface-card w-80 shadow-lg ${CATEGORY_ACCENT_CLASS[category]} ${
+      className={`accent-bar before:inset-s-auto before:inset-e-0 card surface-card w-80 flex-row shadow-lg ${CATEGORY_ACCENT_CLASS[category]} ${
         t.visible ? 'animate-enter' : 'animate-leave'
       }`}
       role="status"
       onClick={() => toast.dismiss(t.id)}
     >
-      <div className="card-body gap-1 p-3 pl-4">
+      <div
+        className={`accent-chip flex w-12 shrink-0 items-center justify-center ${TONE_CLASS[tone]}`}
+      >
+        <Icon className="h-6 w-6" aria-hidden="true" />
+      </div>
+      <div className="card-body min-w-0 flex-1 gap-1 p-3 pr-4">
         <div className="flex items-center justify-between gap-2">
-          <span className="badge badge-ghost badge-sm font-mono">
+          <span className="text-sm font-medium">
             {notification.serial}
           </span>
           <button
@@ -48,20 +53,9 @@ export function NotificationToastBody({
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
-        <div className="flex items-start gap-2">
-          <Icon
-            className={`mt-0.5 h-4 w-4 shrink-0 ${TONE_CLASS[tone]}`}
-            aria-hidden="true"
-          />
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium">{notification.message}</p>
-            {notification.detail && (
-              <p className="line-clamp-2 text-xs text-base-content/60">
-                {notification.detail}
-              </p>
-            )}
-          </div>
-        </div>
+        {notification.detail && (
+          <p className="text-sm font-medium">{notification.detail}</p>
+        )}
       </div>
     </div>
   )

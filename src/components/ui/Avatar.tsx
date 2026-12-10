@@ -44,7 +44,7 @@ export function Avatar({
         {fallback ?? (
           <span
             className="font-semibold uppercase"
-            style={{ fontSize: Math.max(9, Math.round(size * 0.32)) }}
+            style={{ fontSize: Math.max(10, Math.round(size * 0.35)) }}
           >
             {alt.trim().charAt(0) || '?'}
           </span>

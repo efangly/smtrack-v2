@@ -9,30 +9,30 @@
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 
-  /* type scale ลดลง 20% (เดิม 0.75/0.875/1/1.125/1.25/1.5/1.875/2.25rem) — ไม่แตะ rem ของ spacing */
-  --text-xs: 0.6rem;
-  --text-sm: 0.7rem;
-  --text-base: 0.8rem;
-  --text-lg: 0.9rem;
-  --text-xl: 1rem;
-  --text-2xl: 1.2rem;
-  --text-3xl: 1.5rem;
-  --text-4xl: 1.8rem;
-  --text-5xl: 2.4rem;
-  --text-6xl: 3rem;
-  --text-7xl: 3.6rem;
-  --text-8xl: 4.8rem;
-  --text-9xl: 6.4rem;
+  /* type scale ลดลง 12% (เดิม 0.75/0.875/1/1.125/1.25/1.5/1.875/2.25rem) — ไม่แตะ rem ของ spacing */
+  --text-xs: 0.66rem;
+  --text-sm: 0.77rem;
+  --text-base: 0.88rem;
+  --text-lg: 0.99rem;
+  --text-xl: 1.1rem;
+  --text-2xl: 1.32rem;
+  --text-3xl: 1.65rem;
+  --text-4xl: 1.98rem;
+  --text-5xl: 2.64rem;
+  --text-6xl: 3.3rem;
+  --text-7xl: 3.96rem;
+  --text-8xl: 5.28rem;
+  --text-9xl: 7.04rem;
 }
 
 body {
-  font-size: 0.8rem;
+  font-size: 0.88rem;
 }
 
-/* ---------- DaisyUI: font-size ลด 20% ----------
-   daisy hardcode rem ใน @layer ของตัวเอง — rule นอก layer จึงชนะ (ค่าเดิม ×0.8) */
+/* ---------- DaisyUI: font-size ลด 12% ----------
+   daisy hardcode rem ใน @layer ของตัวเอง — rule นอก layer จึงชนะ (ค่าเดิม ×0.88) */
 .btn {
-  font-size: calc(var(--fontsize, 0.875rem) * 0.8);
+  font-size: calc(var(--fontsize, 0.875rem) * 0.88);
 }
 .input,
 .select,
@@ -47,30 +47,39 @@ body {
 .table-md,
 .menu-md,
 .badge-md {
-  font-size: 0.7rem;
+  font-size: 0.77rem;
 }
 .input-xs,
 .select-xs,
 .textarea-xs,
 .table-xs,
 .menu-xs {
-  font-size: 0.55rem;
+  font-size: 0.6rem;
 }
 .input-sm,
 .select-sm,
 .textarea-sm,
 .table-sm,
 .menu-sm {
-  font-size: 0.6rem;
+  font-size: 0.66rem;
 }
 .badge-sm {
-  font-size: 0.6rem;
+  font-size: 0.66rem;
 }
 .badge-xs {
-  font-size: 0.5rem;
+  font-size: 0.55rem;
 }
 .badge-lg {
-  font-size: 0.8rem;
+  font-size: 0.88rem;
+}
+
+/* sidebar ใหญ่กว่าส่วนอื่น +10% (.menu ด้านบนเป็น rule นอก layer จึงชนะ text-* ของ utility) */
+.sidebar-surface .menu,
+.sidebar-surface .menu-title {
+  font-size: 0.85rem;
+}
+.sidebar-surface .menu ul {
+  font-size: 0.97rem;
 }
 
 /* ---------- brand: cold-chain teal ----------
