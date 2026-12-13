@@ -3,7 +3,7 @@
 - **repo:** dashboard
 - **ความสำคัญ:** ต่ำ — แต่จะเจอตอน deploy
 - **หลักฐาน:** ยืนยันจาก `.gitignore`
-- **สถานะ:** บางส่วน — commit `.env.example` และเพิ่ม build arg `NEXT_PUBLIC_DEVICE_IMAGE_BASE_URL` แล้ว **เหลือค่า URL จริงของ bucket รูป**
+- **สถานะ:** บางส่วน — ค่าที่จะใช้คือ `https://files.siamatic.work/media` แต่ 2026-12-14 host นี้ยังตอบ 404 (nginx) กับทุก path ที่ลอง ต้องให้ nginx ชี้ไป bucket `media` และอ่านได้แบบ public ก่อน
 
 ## ปัญหา
 
@@ -18,3 +18,9 @@ env ที่ต้องมีตอน deploy: `NEXT_PUBLIC_API_BASE_URL`, `NE
 ## แก้แล้วเมื่อ
 
 `git ls-files .env.example` เจอไฟล์ และรูปอุปกรณ์แสดงได้
+
+## ผลตรวจ (2026-12-14)
+
+- รูปที่มีอยู่บน test เป็น URL เต็มของ `drive.siamatic.co.th` แสดงได้โดยไม่ต้องใช้ env นี้
+- env นี้ใช้กับ `positionPic` ที่เป็น object key (อัปโหลดผ่าน `/log` v2 → bucket `media`)
+- ตรวจหลังตั้ง nginx: อัปโหลดรูปให้อุปกรณ์ทดสอบแล้วเปิดดู
