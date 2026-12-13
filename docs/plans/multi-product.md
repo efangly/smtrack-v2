@@ -243,5 +243,17 @@ e2e `settings`, `sidebar`: แก้ spec ที่ login ซ้ำและอ�
 **ต้อง deploy `legacy_backend` ก่อนเปิดใช้:** `GET /legacy/device` เดิมใช้ `log: { take: 1 }` แบบ nested
 SQL ที่ Prisma สร้างไม่มี `LIMIT` จึงดึง log ปกติทั้งหมดของทุกเครื่องในหน้ามาตัดในหน่วยความจำ
 บน test ได้ 502/503 หลังเรียก endpoint นี้ น่าจะเป็นสาเหตุเดียวกัน (ยังไม่ได้ดู log ของ pod)
-แก้แล้วใน `legacy_backend` (ถามทีละเครื่องด้วย `findFirst`) — ยังไม่ commit / deploy
+แก้แล้วใน `legacy_backend` (ถามทีละเครื่องด้วย `findFirst`) — ยังไม่ deploy
 วัดในเครื่อง 50 เครื่อง 800,000 แถว: หน่วยความจำสูงสุด ~862 → ~229 MiB, 3.2 → 0.37 วินาที, response เหมือนเดิม
+
+### สถานะ Phase 7 (2026-12-13)
+
+ทำแล้ว: เพิ่ม/แก้/ลบอุปกรณ์บน `/legacy/devices` (SUPER, SERVICE), หน้า `/legacy/backup`, สวิตช์ `NEXT_PUBLIC_LEGACY_WRITES_ENABLED` (ปิดเป็นค่าเริ่มต้น)
+ตรวจการเขียนจริงกับ `legacy_backend` ในเครื่อง (ใช้ RustFS แทน MinIO): สร้าง แก้ ลบ export restore ลบ restore — **ยังไม่ได้ตรวจบน test**
+
+แก้ใน `legacy_backend` เพิ่ม: `POST /device` คิด `seq` จากแถวที่ `createdAt` ล่าสุด ทำให้ชน unique (409) ได้ เปลี่ยนเป็นใช้ `seq` มากที่สุด
+
+ค้าง:
+- `token` ของอุปกรณ์ยังถูกส่งมาถึงเบราว์เซอร์ (UI แค่ไม่เก็บไม่แสดง) ต้องตัดที่ server
+- dashboard ไม่แสดง token จึง **ยังไม่มีทางเอา token ไปใส่อุปกรณ์ที่สร้างใหม่** ต้องตัดสินใจว่าจะ provision ทางไหน
+- `POST /legacy/backup/exports/:month` กันเฉพาะตารางว่างสนิท เรียกตรง ๆ กับเดือนที่เหลือบางส่วนยังเขียนทับไฟล์เต็มได้

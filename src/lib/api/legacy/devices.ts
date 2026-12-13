@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { ApiError } from '@/lib/apiClient'
 
 import { legacyApiClient } from './client'
+import { assertLegacyWritable } from './writes'
 
 const LegacyLogSchema = z.object({
   createdAt: z.string(),
@@ -69,4 +70,37 @@ export async function getLegacyDevice(sn: string): Promise<LegacyDevice> {
   const device = devices.find((item) => item.sn === sn)
   if (!device) throw new ApiError('ไม่พบอุปกรณ์นี้', 404)
   return device
+}
+
+export type LegacyDeviceFields = {
+  name: string
+  hospital: string
+  hospitalName: string
+  ward: string
+  wardName: string
+  minTemp: number
+  maxTemp: number
+  adjTemp: number
+  record: number
+}
+
+// server ตอบ device พร้อม `token` กลับมา — ทิ้งทั้ง response ไม่เก็บและไม่ส่งต่อ
+export async function createLegacyDevice(
+  input: LegacyDeviceFields & { sn: string },
+): Promise<void> {
+  assertLegacyWritable()
+  await legacyApiClient.post('/device', input)
+}
+
+export async function updateLegacyDevice(
+  sn: string,
+  changes: Partial<LegacyDeviceFields>,
+): Promise<void> {
+  assertLegacyWritable()
+  await legacyApiClient.put(`/device/${encodeURIComponent(sn)}`, changes)
+}
+
+export async function deleteLegacyDevice(sn: string): Promise<void> {
+  assertLegacyWritable()
+  await legacyApiClient.delete(`/device/${encodeURIComponent(sn)}`)
 }

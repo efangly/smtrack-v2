@@ -167,7 +167,9 @@ npm test
 - `GET /device` ส่ง `token` ของอุปกรณ์มาด้วย — Zod schema ตัดทิ้ง อย่าเพิ่ม field นี้
 - ห้ามเรียก `GET /device/:sn` และ `GET /templog/:sn` (คืน log ทั้งหมดของเครื่อง) หน้ารายละเอียดใช้ `getLegacyDevice()` ที่ค้นด้วย `filter=sn`
 - ไม่มี SSE จึง refetch ตามรอบ (`useLegacyQueries`), รายการแจ้งเตือนแบ่งหน้าฝั่ง client
-- `hospital`/`ward` ใช้ id เดียวกับ tenant/department ของ auth
+- `hospital`/`ward` ใช้ id เดียวกับ tenant/department ของ auth และ legacy เก็บชื่อไว้บนอุปกรณ์เอง ต้องส่ง `hospitalName`/`wardName` คู่กับ id เสมอ
+- การเขียนทุกอย่างปิดจนกว่าจะ cutover (`NEXT_PUBLIC_LEGACY_WRITES_ENABLED=true`) ฟังก์ชันเขียนใหม่ต้องเรียก `assertLegacyWritable()`
+- `/legacy/backup` export ได้เฉพาะเดือนที่จบแล้วและยังไม่มีไฟล์ (`exportBlocker`) — export ซ้ำจะเขียนทับ archive ด้วยข้อมูลที่อาจเหลือไม่ครบ
 
 ### สอง backend service — เลือก client ให้ถูก
 

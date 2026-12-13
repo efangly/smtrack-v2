@@ -71,6 +71,12 @@ const PRODUCT_NAV_ITEMS: Record<ProductId, NavItem[]> = {
       label: 'ประวัติแจ้งเตือนรุ่นเดิม',
       icon: History,
     },
+    {
+      href: '/legacy/backup',
+      label: 'Archive รุ่นเดิม',
+      icon: Archive,
+      can: canManageService,
+    },
   ],
   mcold: [],
 }

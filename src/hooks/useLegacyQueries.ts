@@ -2,6 +2,7 @@
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
+import { getLegacyArchiveMonths } from '@/lib/api/legacy/archive'
 import {
   getLegacyDevice,
   getLegacyDevices,
@@ -58,5 +59,12 @@ export function useLegacyAlertHistory(date: string) {
     queryFn: () => getLegacyAlertHistory(date || undefined),
     // วันย้อนหลังไม่เปลี่ยนแล้ว
     refetchInterval: date ? false : REFRESH_MS,
+  })
+}
+
+export function useLegacyArchiveMonths() {
+  return useQuery({
+    queryKey: ['legacy', 'archive-months'],
+    queryFn: getLegacyArchiveMonths,
   })
 }
