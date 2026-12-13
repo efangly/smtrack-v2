@@ -1,7 +1,11 @@
 import { z } from 'zod'
 import type { QueryClient } from '@tanstack/react-query'
 
-import { McoldStatusSchema, type McoldDevice } from './schemas'
+import {
+  McoldStatusSchema,
+  type McoldDevice,
+  type McoldOtaJob,
+} from './schemas'
 import type { SseFrame } from './sse'
 
 const FrameSchema = z.object({
@@ -10,6 +14,11 @@ const FrameSchema = z.object({
   payload: z.unknown(),
 })
 const OnlineSchema = z.object({ online: z.boolean() })
+const OtaSchema = z.object({
+  state: z.string(),
+  pct: z.number(),
+  reason: z.string().optional(),
+})
 
 function patchDevice(
   queryClient: QueryClient,
@@ -58,6 +67,26 @@ export function applyMcoldFrame(
         last_online_at: time,
       })
     }
+  } else if (frame.event === 'ota') {
+    const ota = OtaSchema.safeParse(payload)
+    if (ota.success) {
+      queryClient.setQueryData<McoldOtaJob | null>(
+        ['mcold', 'ota', sn],
+        (job) =>
+          job
+            ? {
+                ...job,
+                state: ota.data.state,
+                pct: ota.data.pct,
+                reason: ota.data.reason,
+                updated_at: time,
+              }
+            : job,
+      )
+    }
+  } else if (frame.event === 'config') {
+    // ผลของ rev ที่สั่งไป — อุปกรณ์ตอบช้าได้ จึงดึงประวัติใหม่เมื่อรู้ผล
+    queryClient.invalidateQueries({ queryKey: ['mcold', 'config', sn] })
   } else if (frame.event === 'alarm') {
     return sn
   }

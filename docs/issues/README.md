@@ -21,3 +21,4 @@
 | 12 | [ส่วนที่ยังไม่เคยตรวจกับของจริง](12-unverified-paths.md) | dashboard | กลาง |
 | 13 | [e2e บาง spec ไม่ตรงกับหน้าปัจจุบัน](13-stale-e2e.md) | dashboard | กลาง |
 | 14 | [env บางตัวไม่ถูกบันทึกใน repo](14-env-docs.md) | dashboard | ต่ำ |
+| 15 | [คำสั่ง config ของ mCOLD ที่ยังไม่ถึงอุปกรณ์ถูกคำสั่งใหม่ทับ](15-mcold-config-overwritten.md) | foam | สูง |

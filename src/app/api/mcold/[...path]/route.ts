@@ -1,10 +1,10 @@
 import type { NextRequest } from 'next/server'
 
 // foam ไม่มี CORS จึงส่งต่อผ่าน origin เดียวกับหน้าเว็บ ส่งเฉพาะสิ่งที่ foam ต้องใช้
-// (cookie ของเว็บไม่ถูกส่งออกไป) — Phase นี้อ่านอย่างเดียว จึงเปิดแค่ GET
+// (cookie ของเว็บไม่ถูกส่งออกไป) สิทธิ์เขียนตรวจที่ foam จาก token เดียวกัน
 const PREFIX = '/api/mcold/'
 
-export async function GET(request: NextRequest) {
+async function forward(request: NextRequest) {
   const base = process.env.MCOLD_API_BASE_URL?.replace(/\/+$/, '')
   if (!base) {
     return Response.json(
@@ -25,13 +25,19 @@ export async function GET(request: NextRequest) {
     return Response.json({ error: 'not found' }, { status: 404 })
   }
 
+  const headers: Record<string, string> = {
+    authorization,
+    accept: request.headers.get('accept') ?? '*/*',
+  }
+  const contentType = request.headers.get('content-type')
+  if (contentType) headers['content-type'] = contentType
+
   let upstream: Response
   try {
     upstream = await fetch(target, {
-      headers: {
-        authorization,
-        accept: request.headers.get('accept') ?? '*/*',
-      },
+      method: request.method,
+      headers,
+      body: request.method === 'GET' ? undefined : await request.arrayBuffer(),
       cache: 'no-store',
       redirect: 'manual',
       // ปิดแท็บ/เปลี่ยนหน้า = ปิด stream ฝั่ง foam ด้วย
@@ -41,7 +47,8 @@ export async function GET(request: NextRequest) {
     return Response.json({ error: 'ติดต่อ mCOLD ไม่ได้' }, { status: 502 })
   }
 
-  return new Response(upstream.body, {
+  // 204 ห้ามมี body
+  return new Response(upstream.status === 204 ? null : upstream.body, {
     status: upstream.status,
     headers: {
       'content-type':
@@ -52,3 +59,5 @@ export async function GET(request: NextRequest) {
     },
   })
 }
+
+export { forward as DELETE, forward as GET, forward as PATCH, forward as POST }

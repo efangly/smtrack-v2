@@ -18,6 +18,7 @@ import {
 
 import {
   canManageDevices,
+  canManageMcold,
   canManageTenants,
   canManageService,
   canManageUsers,
@@ -79,7 +80,15 @@ const PRODUCT_NAV_ITEMS: Record<ProductId, NavItem[]> = {
       can: canManageService,
     },
   ],
-  mcold: [{ href: '/mcold/devices', label: 'อุปกรณ์ mCOLD', icon: Snowflake }],
+  mcold: [
+    { href: '/mcold/devices', label: 'อุปกรณ์ mCOLD', icon: Snowflake },
+    {
+      href: '/mcold/firmware',
+      label: 'เฟิร์มแวร์ mCOLD',
+      icon: UploadCloud,
+      can: canManageMcold,
+    },
+  ],
 }
 
 /** กลุ่มเมนูหลัก: ภาพรวม แล้วตามด้วยหนึ่งกลุ่มต่อระบบที่เปิดใช้และมีหน้าแล้ว */

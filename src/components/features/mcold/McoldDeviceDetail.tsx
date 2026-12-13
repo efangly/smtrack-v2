@@ -1,10 +1,17 @@
 'use client'
 
 import Link from 'next/link'
-import { useState, type ReactNode } from 'react'
+import { useRouter } from 'next/navigation'
+import { useRef, useState, type ReactNode } from 'react'
 
 import { Card } from '@/components/ui/Card'
+import {
+  ConfirmDialog,
+  type ConfirmDialogHandle,
+} from '@/components/ui/ConfirmDialog'
 import { Pagination } from '@/components/ui/Pagination'
+import { useCanManageMcold } from '@/hooks/useCanManageMcold'
+import { useDeleteMcoldDevice } from '@/hooks/useMcoldManage'
 import {
   useMcoldDevice,
   useMcoldEvents,
@@ -16,6 +23,12 @@ import { ApiError } from '@/lib/apiClient'
 import { mcoldTripPath } from '@/lib/products'
 import { formatDateTime } from '@/lib/utils'
 
+import { McoldConfigCard } from './McoldConfigCard'
+import {
+  McoldDeviceFormDialog,
+  type McoldDeviceFormDialogHandle,
+} from './McoldDeviceFormDialog'
+import { McoldOtaCard } from './McoldOtaCard'
 import { McoldConnectivityBadge, McoldTemperature } from './McoldReading'
 
 const TRIPS_PER_PAGE = 10
@@ -51,6 +64,11 @@ export function McoldDeviceDetail({ sn }: { sn: string }) {
   const trips = useMcoldTrips(sn, TRIPS_PER_PAGE, (page - 1) * TRIPS_PER_PAGE)
   const events = useMcoldEvents(sn)
   const { departmentById, tenantById } = useTenants()
+  const canManage = useCanManageMcold()
+  const remove = useDeleteMcoldDevice()
+  const router = useRouter()
+  const formRef = useRef<McoldDeviceFormDialogHandle>(null)
+  const confirmRef = useRef<ConfirmDialogHandle>(null)
 
   if (isLoading) return <span className="loading loading-spinner loading-lg" />
   if (!device) {
@@ -96,7 +114,30 @@ export function McoldDeviceDetail({ sn }: { sn: string }) {
     <div className="flex flex-col gap-6">
       <Card
         title={device.name || device.sn}
-        action={<McoldConnectivityBadge device={device} />}
+        action={
+          <div className="flex items-center gap-2">
+            <McoldConnectivityBadge device={device} />
+            {canManage && (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => formRef.current?.open(device)}
+                >
+                  แก้ไข
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-error btn-outline"
+                  disabled={remove.isPending}
+                  onClick={() => confirmRef.current?.showModal()}
+                >
+                  ลบ
+                </button>
+              </>
+            )}
+          </div>
+        }
       >
         <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
           {rows.map(([label, value]) => (
@@ -123,6 +164,25 @@ export function McoldDeviceDetail({ sn }: { sn: string }) {
             )}
           </p>
         </Card>
+      )}
+
+      <McoldConfigCard sn={device.sn} tripActive={!!trip?.active} />
+      {canManage && (
+        <>
+          <McoldOtaCard sn={device.sn} currentVersion={device.fw_ver} />
+          <McoldDeviceFormDialog ref={formRef} />
+          <ConfirmDialog
+            ref={confirmRef}
+            title="ยืนยันลบอุปกรณ์"
+            description={`ลบ ${device.sn} ข้อมูล trip จะดูไม่ได้ และข้อมูลที่อุปกรณ์ส่งมาหลังจากนี้จะไม่ถูกรับ`}
+            confirmLabel="ลบ"
+            onConfirm={() =>
+              remove.mutate(device.sn, {
+                onSuccess: () => router.push('/mcold/devices'),
+              })
+            }
+          />
+        </>
       )}
 
       <Card title="ประวัติ trip">

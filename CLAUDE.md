@@ -173,11 +173,15 @@ npm test
 
 ### mCOLD (`/mcold/*`)
 
-- backend คือ `foam` (wiki `../docs/mcold/`) ไม่มี CORS จึงเรียกผ่าน proxy `src/app/api/mcold/[...path]/route.ts` → `MCOLD_API_BASE_URL` (env ฝั่ง server อ่านตอนรัน) proxy เปิดแค่ GET และ `/api/*` ไม่ผ่าน `src/proxy.ts`
+- backend คือ `foam` (wiki `../docs/mcold/`) ไม่มี CORS จึงเรียกผ่าน proxy `src/app/api/mcold/[...path]/route.ts` → `MCOLD_API_BASE_URL` (env ฝั่ง server อ่านตอนรัน) proxy ส่งต่อ GET/POST/PATCH/DELETE โดยให้ `foam` ตรวจสิทธิ์ และ `/api/*` ไม่ผ่าน `src/proxy.ts`
 - `mcoldApiClient` ไม่แกะ envelope, field เป็น snake_case, list ใช้ `limit`/`offset` ไม่มี `total` (records/events เรียงเก่า → ใหม่ ต้องดึงให้ครบด้วย `getAllPages`)
 - เวลาเป็น UTC จริง ใช้ formatter ใน `@/lib/utils` ได้ (ต่างจาก legacy)
 - สถานะติดต่อใช้ `mcoldConnectivity(last_seen_at)` **ห้ามใช้ `online`**
 - SSE อ่านด้วย fetch stream (`useMcoldStream`) หนึ่ง connection ต่อแท็บ เปิดใน layout ของ `/mcold` เท่านั้น หน้าอื่นอ่านจาก React Query cache ที่ถูก patch
+- การจัดการใช้ `canManageMcold` (SUPER, ADMIN ตาม `JWT_ADMIN_ROLES`), ฝั่ง `foam` ปฏิเสธ field ที่ไม่รู้จักใน body
+- ค่าตั้งสร้างฟอร์มจาก `editable` ที่อุปกรณ์รายงาน ล็อก `trip_locked` ระหว่าง trip และส่งเฉพาะค่าที่เปลี่ยน
+- **รหัส Wi-Fi ห้ามผ่าน `useMutation`** (mutation cache เก็บ variables) ให้เรียก `pushMcoldConfig` ตรงและล้าง state หลังส่ง
+- broker เก็บ config ล่าสุดฉบับเดียว คำสั่งใหม่จึงทับคำสั่งที่ยัง `pending` (ดู `docs/issues/15-*`)
 
 ### สอง backend service — เลือก client ให้ถูก
 

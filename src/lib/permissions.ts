@@ -32,6 +32,14 @@ export function canManageService(user: PermissionSubject): boolean {
   return hasRole(user, LOG_SERVICE_ROLES)
 }
 
+/**
+ * foam ให้เขียนได้เฉพาะ role ใน `JWT_ADMIN_ROLES` (ค่าเริ่มต้น SUPER, ADMIN) —
+ * ไม่เหมือน `/log` ตรงที่ SERVICE เป็นอ่านอย่างเดียว
+ */
+export function canManageMcold(user: PermissionSubject): boolean {
+  return hasRole(user, ['SUPER', 'ADMIN'])
+}
+
 export function canManageUsers(user: PermissionSubject): boolean {
   return hasTier(user, ['SUPER', 'SERVICE', 'ADMIN'])
 }

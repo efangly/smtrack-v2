@@ -147,4 +147,29 @@ describe('stream', () => {
     expect(updated.online).toBe(true)
     expect(applyMcoldFrame(queryClient, frame('alarm', {}))).toBe('S1')
   })
+
+  it('moves the cached OTA job along', () => {
+    const queryClient = new QueryClient()
+    queryClient.setQueryData(['mcold', 'ota', 'S1'], {
+      version: '2',
+      filename: 'f.bin',
+      state: 'pending',
+      pct: 0,
+      updated_at: '2026-12-13T11:00:00Z',
+    })
+
+    applyMcoldFrame(queryClient, {
+      event: 'ota',
+      data: JSON.stringify({
+        sn: 'S1',
+        time: '2026-12-13T12:00:00Z',
+        payload: { state: 'downloading', pct: 40 },
+      }),
+    })
+
+    expect(queryClient.getQueryData(['mcold', 'ota', 'S1'])).toMatchObject({
+      state: 'downloading',
+      pct: 40,
+    })
+  })
 })

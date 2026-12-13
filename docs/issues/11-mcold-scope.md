@@ -8,7 +8,7 @@
 ## ปัญหา
 
 - `SUPER` เห็นเฉพาะ tenant ของ token ไม่เห็นข้าม tenant แบบ `/log`
-- ค่าเริ่มต้น `JWT_ADMIN_ROLES=SUPER,ADMIN` ทำให้ `SERVICE` และ `LEGACY_ADMIN` เป็นอ่านอย่างเดียว (กระทบ Phase 9)
+- ค่าเริ่มต้น `JWT_ADMIN_ROLES=SUPER,ADMIN` ทำให้ `SERVICE` และ `LEGACY_ADMIN` เป็นอ่านอย่างเดียว (dashboard ซ่อนปุ่มจัดการตามค่าเริ่มต้นนี้ใน `canManageMcold`)
 
 ## สิ่งที่ต้องทำ
 

@@ -1,15 +1,20 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
-import { Search } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { Plus, Search } from 'lucide-react'
 
 import { Pagination } from '@/components/ui/Pagination'
+import { useCanManageMcold } from '@/hooks/useCanManageMcold'
 import { useMcoldDevices } from '@/hooks/useMcoldQueries'
 import { useTenants } from '@/hooks/useTenants'
 import { mcoldDevicePath } from '@/lib/products'
 import { formatDateTime } from '@/lib/utils'
 
+import {
+  McoldDeviceFormDialog,
+  type McoldDeviceFormDialogHandle,
+} from './McoldDeviceFormDialog'
 import { McoldConnectivityBadge, McoldTemperature } from './McoldReading'
 
 export function McoldDeviceList() {
@@ -18,13 +23,34 @@ export function McoldDeviceList() {
   const [keyword, setKeyword] = useState('')
   const [requested, setPage] = useState(1)
   const [limit, setLimit] = useState(10)
+  const canManage = useCanManageMcold()
+  const formRef = useRef<McoldDeviceFormDialogHandle>(null)
+
+  const toolbar = canManage && (
+    <>
+      <button
+        type="button"
+        className="btn btn-sm btn-primary self-start"
+        onClick={() => formRef.current?.open()}
+      >
+        <Plus className="h-4 w-4" aria-hidden="true" />
+        ลงทะเบียนอุปกรณ์
+      </button>
+      <McoldDeviceFormDialog ref={formRef} />
+    </>
+  )
 
   if (isLoading) return <span className="loading loading-spinner loading-md" />
   if (!data) {
     return <p className="text-error">ไม่สามารถโหลดรายการอุปกรณ์ได้</p>
   }
   if (data.length === 0) {
-    return <p className="text-base-content/60">ยังไม่มีอุปกรณ์ mCOLD</p>
+    return (
+      <div className="flex flex-col gap-4">
+        {toolbar}
+        <p className="text-base-content/60">ยังไม่มีอุปกรณ์ mCOLD</p>
+      </div>
+    )
   }
 
   // API ไม่มีการค้นหา จึงกรองที่ client
@@ -41,6 +67,7 @@ export function McoldDeviceList() {
 
   return (
     <div className="flex flex-col gap-4">
+      {toolbar}
       <label className="input input-sm input-bordered flex w-full items-center gap-2 sm:max-w-xs">
         <Search className="h-4 w-4 opacity-50" aria-hidden="true" />
         <input

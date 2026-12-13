@@ -66,3 +66,60 @@ export const McoldRecordSchema = z.object({
   alarm: z.string(),
 })
 export type McoldRecord = z.infer<typeof McoldRecordSchema>
+
+export const McoldConfigViewSchema = z.object({
+  server_rev: z.number(),
+  // null จนกว่าอุปกรณ์จะส่ง settings ครั้งแรก
+  settings: z
+    .object({
+      config: z.record(z.string(), z.unknown()),
+      editable: z.array(z.string()),
+      trip_locked: z.array(z.string()),
+      network: z
+        .object({
+          wifi: z.array(
+            z.object({ slot: z.number(), ssid: z.string().nullable() }),
+          ),
+        })
+        .optional()
+        .catch(undefined),
+    })
+    .nullable(),
+})
+export type McoldConfigView = z.infer<typeof McoldConfigViewSchema>
+export type McoldSettings = NonNullable<McoldConfigView['settings']>
+
+export const McoldConfigRevisionSchema = z.object({
+  rev: z.number(),
+  state: z.string(),
+  config: z.record(z.string(), z.unknown()).nullish(),
+  wifi: z
+    .object({
+      add: z.array(z.object({ ssid: z.string() })).optional(),
+      del: z.array(z.union([z.string(), z.number()])).optional(),
+    })
+    .nullish(),
+  errors: z.record(z.string(), z.string()).nullish(),
+  created_at: z.string(),
+  applied_at: z.string().nullable(),
+})
+export type McoldConfigRevision = z.infer<typeof McoldConfigRevisionSchema>
+
+export const McoldFirmwareSchema = z.object({
+  id: z.number(),
+  filename: z.string(),
+  version: z.string(),
+  sha256: z.string(),
+  uploaded_at: z.string(),
+})
+export type McoldFirmware = z.infer<typeof McoldFirmwareSchema>
+
+export const McoldOtaJobSchema = z.object({
+  version: z.string(),
+  filename: z.string(),
+  state: z.string(),
+  pct: z.number(),
+  reason: z.string().optional(),
+  updated_at: z.string(),
+})
+export type McoldOtaJob = z.infer<typeof McoldOtaJobSchema>
