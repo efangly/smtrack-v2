@@ -33,6 +33,7 @@ const STATE_BADGE: Record<
   ok: { tone: 'success', label: 'ใช้แล้ว' },
   partial: { tone: 'warning', label: 'ใช้บางส่วน' },
   refused: { tone: 'error', label: 'อุปกรณ์ปฏิเสธ' },
+  superseded: { tone: 'neutral', label: 'รวมกับคำสั่งใหม่' },
 }
 
 function describe(revision: McoldConfigRevision): string {
@@ -152,7 +153,7 @@ export function McoldConfigCard({
   const history = useMcoldConfigHistory(sn)
   const canManage = useCanManageMcold()
   const settings = config.data?.settings
-  // ประวัติเรียง rev ใหม่ก่อน; broker เก็บคำสั่งล่าสุดไว้ฉบับเดียว
+  // ประวัติเรียง rev ใหม่ก่อน; `foam` รวมคำสั่งที่ค้างเข้า rev ถัดไป
   const waiting = history.data?.[0]?.state === 'pending'
 
   const refresh = () => {
@@ -180,7 +181,7 @@ export function McoldConfigCard({
           {waiting && (
             <p role="alert" className="alert alert-warning text-sm">
               อุปกรณ์ยังไม่ได้รับคำสั่งล่าสุด (rev {history.data?.[0]?.rev})
-              ถ้าส่งคำสั่งใหม่ตอนนี้ คำสั่งเดิมจะถูกแทนที่และไม่ถูกใช้
+              ถ้าส่งคำสั่งใหม่ตอนนี้ คำสั่งเดิมจะถูกรวมไปด้วย
             </p>
           )}
           <ConfigForm
