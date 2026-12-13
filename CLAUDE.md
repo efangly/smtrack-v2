@@ -35,7 +35,7 @@
 │   │   └── globals.css     # global styles (ไม่มีโฟลเดอร์ styles/ แยกต่างหาก)
 │   ├── components/
 │   │   ├── ui/              # base UI components (button, input, ฯลฯ)
-│   │   └── features/        # component เฉพาะ feature
+│   │   └── features/        # component เฉพาะ feature (แยกตามระบบ: smtrack/, legacy/, mcold/)
 │   ├── lib/                 # utility functions, API clients
 │   ├── hooks/                # custom React hooks
 │   ├── store/                # Zustand stores (auth, theme, notification feed/sound)
@@ -153,6 +153,13 @@ npm test
 - API ไม่มี endpoint การแจ้งเตือนรวมทุกอุปกรณ์ ตัวเลขใน bell จึงนับเฉพาะ event ที่เข้ามาระหว่างเปิดแอป
 - `useSseChannels` (`src/hooks/useSse.ts`) มี reconnect ในตัวด้วย exponential backoff + jitter (base 1s, cap 30s, ไม่จำกัดจำนวนครั้ง) เมื่อ connection หลุดจะไม่ค้าง `error` เฉย ๆ — จะลอง reconnect เองเรื่อย ๆ โดยไม่ต้อง refresh หน้า, สถานะระหว่างรอ retry คือ `reconnecting` (ดู `SseStatus`/`LiveStatus`)
 
+### หลายระบบ (multi-product)
+
+- `src/lib/products/` เก็บส่วนกลาง: `ProductId` (`smtrack` / `legacy` / `mcold`), `DeviceSummary` (`key = product:id`), `smtrackDevicePath()` — ลิงก์ไปหน้าอุปกรณ์ต้องใช้ helper นี้
+- `NEXT_PUBLIC_ENABLED_PRODUCTS` เปิด/ปิดระบบ (ไม่ตั้ง = `smtrack`) เป็น build-time env ต้องส่งเป็น build arg ใน Docker
+- หน้าของแต่ละระบบอยู่ใต้ `/<product>/...` และ component ใน `components/features/<product>/` — `/notifications`, `/repairs`, `/warranty` เป็นของ SMtrack แต่ยังอยู่ที่ root ส่วน `/devices/*` เดิม redirect ใน `next.config.ts`
+- เพิ่มหน้าให้ระบบใหม่: ใส่เมนูใน `PRODUCT_NAV_ITEMS` (`navItems.ts`) และให้ layout ของ route เรียก `notFound()` เมื่อระบบไม่ได้เปิด
+
 ### สอง backend service — เลือก client ให้ถูก
 
 | Resource | Client | Base URL |
@@ -160,7 +167,7 @@ npm test
 | อุปกรณ์, โพรบ, ซ่อม, config, telemetry, กราฟ, การแจ้งเตือน, backup, เฟิร์มแวร์ | `apiClient` | `NEXT_PUBLIC_API_BASE_URL` |
 | login/refresh, ผู้ใช้, tenant, department, reset password, health | `authApiClient` | `NEXT_PUBLIC_AUTH_API_BASE_URL` |
 
-- ทั้งสองตัวสร้างจาก `createApiClient` ใน `src/lib/apiClient.ts` แต่ **เฉพาะ `authApiClient` เท่านั้นที่มี 401 auto-refresh**
+- ทั้งสองตัวสร้างจาก `createApiClient` ใน `src/lib/apiClient.ts` ซึ่งใส่ token และ 401 auto-refresh (single-flight ร่วมกัน) ให้ทุก client ระบบใหม่ที่ envelope ต่างออกไปให้ส่ง `unwrap` ของตัวเองเป็น argument ที่สอง
 - interceptor `toApiError` ถูกลงทะเบียนก่อน interceptor refresh ดังนั้น refresh handler จะได้ `ApiError` ไม่ใช่ `AxiosError` — `ApiError` จึงพก `config` ติดไปด้วยเพื่อให้ retry request เดิมได้ อย่าถอด field นี้ออก
 - envelope ของสอง service ไม่เหมือนกัน: log service ส่ง `statusCode` มาด้วย ส่วน auth service มีแค่ `{ message, success, data }` — `toApiError` จึง fallback ไปใช้ HTTP status
 - endpoint ที่ผลลัพธ์เป็น **string ไม่ใช่ entity**: `PATCH /reset/:username`
@@ -177,7 +184,7 @@ npm test
 - เมนูย่อยประกาศใน `NavItem.children` (`src/components/layout/navItems.ts`) พร้อม `can` predicate ส่วน `SidebarNav` เป็นตัวกรองตาม role (ต้องผ่าน `useHydrated()` ก่อน ไม่งั้น hydration ไม่ตรง)
 - `src/proxy.ts` เช็คแค่ว่ามี token cookie **ไม่ได้เช็ค role** — หน้าที่จำกัดสิทธิ์ต้องครอบด้วย `SettingsGuard` (รับ prop เป็น key ไม่ใช่ function เพราะ page เป็น Server Component ส่ง function ข้าม boundary ไม่ได้)
 - สิทธิ์ใน `src/lib/permissions.ts`: route ของ `/auth` ตัดสินด้วย `tier` ส่วน `/log` ตัดสินด้วยชื่อ `role` (ฟังก์ชันรับ user ทั้งก้อน ไม่ใช่ role) — มี `src/lib/permissions.test.ts` ล็อกตารางนี้ไว้
-- `/settings/devices` เป็นทะเบียนอุปกรณ์ (เพิ่ม/แก้ไข) ส่วน `/devices` ยังเป็นหน้า monitoring เหมือนเดิม — backend ไม่มี endpoint ลบอุปกรณ์
+- `/settings/devices` เป็นทะเบียนอุปกรณ์ (เพิ่ม/แก้ไข) ส่วน `/smtrack/devices` เป็นหน้า monitoring — backend ไม่มี endpoint ลบอุปกรณ์
 - `/settings/firmware` จัดการคลังเฟิร์มแวร์ (แยกจาก `hardware.firmware` ที่เป็นเวอร์ชันติดตั้งจริงบนอุปกรณ์แต่ละตัวใน `DeviceFormDialog`) — `version` เป็นค่าคงที่หลังสร้าง (แก้ไม่ได้, backend เมินถ้าส่งไปตอนอัปเดต), อัปโหลดซ้ำ version เดิมได้ 409, ดาวน์โหลดไฟล์ต้องลิงก์ตรงไป `GET /firmware/download/:version` (stream binary ดิบ ไม่ผ่าน `apiClient`/envelope)
 
 ### อุปกรณ์ผูกกับ tenant / department ของ auth

@@ -1,12 +1,14 @@
 'use client'
 
+import { Fragment } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
 import { useHydrated } from '@/hooks/useHydrated'
+import { ENABLED_PRODUCTS } from '@/lib/products'
 import { useAuthStore } from '@/store/useAuthStore'
 
-import { NAV_ITEMS, SETTINGS_ITEM } from './navItems'
+import { getNavGroups, SETTINGS_ITEM } from './navItems'
 
 // สถานะ active ของเมนูใช้ชุดเดียวทั้ง 3 จุด (เมนูหลัก, หัวข้อตั้งค่า, เมนูย่อยตั้งค่า)
 // accent-wash ไม่ได้ตั้ง --accent ไว้จึงตกไปใช้ค่า fallback = สีแบรนด์ (ดู globals.css)
@@ -25,32 +27,40 @@ export function SidebarNav() {
 
   // ก่อน hydrate ยังไม่รู้สิทธิ์ (token อ่านจาก localStorage) — โชว์เฉพาะเมนูที่ทุกคน
   // เห็นได้ ไม่งั้น markup ฝั่ง server กับ client จะไม่ตรงกัน
-  const visibleNavItems = NAV_ITEMS.filter(
-    (item) => !item.can || (hydrated && item.can(user)),
-  )
+  const navGroups = getNavGroups(ENABLED_PRODUCTS).map((group) => ({
+    ...group,
+    items: group.items.filter(
+      (item) => !item.can || (hydrated && item.can(user)),
+    ),
+  }))
   const settingsChildren = (SETTINGS_ITEM.children ?? []).filter(
     (child) => !child.can || (hydrated && child.can(user)),
   )
 
   return (
     <ul className="menu w-full gap-1 px-3 py-2 text-lg">
-      <li className="menu-title text-sm tracking-wide uppercase">เมนูหลัก</li>
-
-      {visibleNavItems.map((item) => {
-        const Icon = item.icon
-        return (
-          <li key={item.href}>
-            <Link
-              href={item.href}
-              className={`${NAV_LINK} ${isActive(item.href) ? NAV_ACTIVE : NAV_IDLE}`}
-              aria-current={isActive(item.href) ? 'page' : undefined}
-            >
-              <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-              {item.label}
-            </Link>
+      {navGroups.map((group) => (
+        <Fragment key={group.title}>
+          <li className="menu-title text-sm tracking-wide uppercase">
+            {group.title}
           </li>
-        )
-      })}
+          {group.items.map((item) => {
+            const Icon = item.icon
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  className={`${NAV_LINK} ${isActive(item.href) ? NAV_ACTIVE : NAV_IDLE}`}
+                  aria-current={isActive(item.href) ? 'page' : undefined}
+                >
+                  <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  {item.label}
+                </Link>
+              </li>
+            )
+          })}
+        </Fragment>
+      ))}
 
       <div className="divider my-1" />
 

@@ -8,6 +8,7 @@ import { useLatestTelemetry } from '@/hooks/useLatestTelemetry'
 import { useDeviceProbeTelemetry } from '@/hooks/useDeviceProbeTelemetry'
 import { Avatar } from '@/components/ui/Avatar'
 import { resolveDeviceImageUrl } from '@/lib/imageUrl'
+import { smtrackDevicePath } from '@/lib/products'
 
 import { DeviceStatusBadge } from './DeviceStatusBadge'
 import { DeviceTelemetryIcons } from './DeviceTelemetryIcons'
@@ -32,7 +33,7 @@ export function DeviceCard({ device }: { device: Device }) {
   const { data: probes, isLoading: probesLoading } = useDeviceProbeTelemetry(
     device.id,
   )
-  const href = `/devices/${encodeURIComponent(device.staticName)}`
+  const href = smtrackDevicePath(device.staticName)
   const positionPicUrl = resolveDeviceImageUrl(device.positionPic)
   const doorProbes = probes?.filter((probe) => probe.doorQty > 0) ?? []
   // แถบสีซ้าย: ออฟไลน์ = แดง, ออนไลน์แต่ probe มีปัญหา = สีหมวดอุณหภูมิ, ปกติ = เขียว

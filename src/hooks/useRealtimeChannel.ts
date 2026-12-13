@@ -5,7 +5,7 @@ import { useContext, useEffect, useRef } from 'react'
 import {
   RealtimeFeedContext,
   type RealtimeChannel,
-} from '@/components/features/realtime/RealtimeFeedContext'
+} from '@/components/features/smtrack/realtime/RealtimeFeedContext'
 import type { SseStatus } from '@/hooks/useSse'
 
 /**

@@ -13,7 +13,7 @@ import { Pagination } from '@/components/ui/Pagination'
 import {
   RepairFormDialog,
   type RepairFormDialogHandle,
-} from '@/components/features/devices/RepairFormDialog'
+} from '@/components/features/smtrack/devices/RepairFormDialog'
 import { useRepairsList } from '@/hooks/useRepairsList'
 import { useCreateRepair } from '@/hooks/useCreateRepair'
 import { useUpdateRepair } from '@/hooks/useUpdateRepair'
@@ -23,6 +23,7 @@ import { usePaginationParams } from '@/hooks/usePaginationParams'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useHydrated } from '@/hooks/useHydrated'
 import { canManageService } from '@/lib/permissions'
+import { smtrackDevicePath } from '@/lib/products'
 
 export function RepairAggregateList() {
   const hydrated = useHydrated()
@@ -136,7 +137,7 @@ export function RepairAggregateList() {
                       {device ? (
                         <>
                           <Link
-                            href={`/devices/${encodeURIComponent(device.staticName)}`}
+                            href={smtrackDevicePath(device.staticName)}
                             className="link link-hover"
                           >
                             {device.name ?? '-'}

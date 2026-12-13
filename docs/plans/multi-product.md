@@ -212,3 +212,25 @@ wiki ที่ `v2/docs` ระบุ 3 product ที่ dashboard ต้อง
 e2e `settings`, `sidebar`: แก้ spec ที่ login ซ้ำและอ้าง `<h1>ตั้งค่า</h1>` ที่ไม่มีแล้ว
 
 ยังไม่ได้ตรวจ: บัญชี ADMIN / SERVICE จริง, การอัปโหลดรูปจริง, restore ผู้ใช้ (ไม่ได้ทำ UI)
+
+### Phase 4: โครง multi-product (2026-12-13)
+
+- `src/lib/products/`, `NEXT_PUBLIC_ENABLED_PRODUCTS`, sidebar แบ่งกลุ่มต่อระบบ
+- `/devices` → `/smtrack/devices` (path เดิม redirect)
+- component ของ SMtrack ย้ายไป `components/features/smtrack/` (`auth`, `settings` ใช้ร่วมกันอยู่ที่เดิม)
+- `createApiClient` รับตัวแกะ envelope ของแต่ละระบบ; API module เดิมของ SMtrack อยู่ `src/lib/api/` ที่เดิม ระบบใหม่เพิ่มเป็นโฟลเดอร์ย่อย
+- `/notifications`, `/repairs`, `/warranty` ยังอยู่ที่ root
+- Dockerfile เพิ่ม build arg `NEXT_PUBLIC_AUTH_SYNC_ACTIVE` (ตกจาก 3a) และ `NEXT_PUBLIC_ENABLED_PRODUCTS`
+
+
+### Phase 5: legacy_backend รับ token v2 (2026-12-13)
+
+อยู่ใน repo `legacy_backend` branch `modernize` — ดู `src/common/scope.ts` และ README
+
+- รับเฉพาะ access token ของ auth v2 (ตกลงว่าปิด v1 หลังเปิด v2) token v1 และ refresh token ได้ 401 → **deploy พร้อม cutover**
+- scope ใช้กับ device, templog, mobile, graph; `ward` จาก client AND กับสิทธิ์; นอกสิทธิ์ตอบ 404
+- เกินแผน: `mobile/:ward`, `mobile?device=`, `graph/:date`, `dashboard/count` เดิมไม่ตรวจสิทธิ์ จึงปิดด้วย
+- ตรวจกับ stack ในเครื่อง (Docker) ครบทุก role, **ยังไม่ได้ deploy ขึ้น test**
+- ข้อมูลบน test: id hospital/ward ตรงกับ tenant/department ครบ 474 เครื่อง แต่มี 2 เครื่องที่วอร์ดอยู่คนละ tenant กับโรงพยาบาลของเครื่อง
+
+ค้าง: `GET /legacy/device` ยังส่ง `token` ของอุปกรณ์ให้ทุกคนที่เห็นเครื่องนั้น, `docker compose up` ทั้งชุดพังเพราะ image MinIO ดึงจาก Docker Hub ไม่ได้

@@ -2,8 +2,8 @@ import type { Metadata } from 'next'
 import { Suspense } from 'react'
 
 import { Card } from '@/components/ui/Card'
-import { BackupMonthsTable } from '@/components/features/backup/BackupMonthsTable'
-import { ExportMonthPicker } from '@/components/features/backup/ExportMonthPicker'
+import { BackupMonthsTable } from '@/components/features/smtrack/backup/BackupMonthsTable'
+import { ExportMonthPicker } from '@/components/features/smtrack/backup/ExportMonthPicker'
 import { SettingsGuard } from '@/components/features/settings/SettingsGuard'
 
 export const metadata: Metadata = { title: 'Backup / Archive | SMtrack' }

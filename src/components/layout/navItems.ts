@@ -21,6 +21,7 @@ import {
   canManageUsers,
   type PermissionSubject,
 } from '@/lib/permissions'
+import { PRODUCT_LABELS, type ProductId } from '@/lib/products'
 
 export interface NavItem {
   href: string
@@ -32,18 +33,49 @@ export interface NavItem {
   can?: (user: PermissionSubject) => boolean
 }
 
-export const NAV_ITEMS: NavItem[] = [
-  { href: '/', label: 'ภาพรวม', icon: LayoutDashboard },
-  { href: '/devices', label: 'อุปกรณ์', icon: Cpu },
-  { href: '/notifications', label: 'การแจ้งเตือน', icon: Bell },
-  { href: '/repairs', label: 'แจ้งซ่อม', icon: Wrench, can: canManageService },
-  {
-    href: '/warranty',
-    label: 'จัดการประกัน',
-    icon: ShieldCheck,
-    can: canManageService,
-  },
-]
+export interface NavGroup {
+  title: string
+  items: NavItem[]
+}
+
+const OVERVIEW_ITEM: NavItem = {
+  href: '/',
+  label: 'ภาพรวม',
+  icon: LayoutDashboard,
+}
+
+// เมนูของแต่ละระบบ — ระบบที่ยังไม่มีหน้า (legacy, mCOLD) ปล่อยว่างไว้
+const PRODUCT_NAV_ITEMS: Record<ProductId, NavItem[]> = {
+  smtrack: [
+    { href: '/smtrack/devices', label: 'อุปกรณ์', icon: Cpu },
+    { href: '/notifications', label: 'การแจ้งเตือน', icon: Bell },
+    {
+      href: '/repairs',
+      label: 'แจ้งซ่อม',
+      icon: Wrench,
+      can: canManageService,
+    },
+    {
+      href: '/warranty',
+      label: 'จัดการประกัน',
+      icon: ShieldCheck,
+      can: canManageService,
+    },
+  ],
+  legacy: [],
+  mcold: [],
+}
+
+/** กลุ่มเมนูหลัก: ภาพรวม แล้วตามด้วยหนึ่งกลุ่มต่อระบบที่เปิดใช้และมีหน้าแล้ว */
+export function getNavGroups(enabled: ProductId[]): NavGroup[] {
+  return [
+    { title: 'เมนูหลัก', items: [OVERVIEW_ITEM] },
+    ...enabled.map((product) => ({
+      title: PRODUCT_LABELS[product],
+      items: PRODUCT_NAV_ITEMS[product],
+    })),
+  ].filter((group) => group.items.length > 0)
+}
 
 export const SETTINGS_ITEM: NavItem = {
   href: '/settings',
@@ -92,12 +124,13 @@ export const SETTINGS_ITEM: NavItem = {
 // รวมเมนูย่อยเข้าไปด้วย เพื่อให้ getNavItem หาชื่อหน้าของ /settings/* ได้ —
 // การ match แบบ exact ถูกลองก่อน จึงไม่ถูก /settings ตัวแม่กลืนไป
 const ALL_ITEMS = [
-  ...NAV_ITEMS,
+  OVERVIEW_ITEM,
+  ...Object.values(PRODUCT_NAV_ITEMS).flat(),
   SETTINGS_ITEM,
   ...(SETTINGS_ITEM.children ?? []),
 ]
 
-/** ใช้ทำชื่อหน้าใน topbar — รองรับ path ย่อยอย่าง /devices/<serial> ด้วย */
+/** ใช้ทำชื่อหน้าใน topbar — รองรับ path ย่อยอย่าง /smtrack/devices/<staticName> ด้วย */
 export function getNavItem(pathname: string): NavItem | undefined {
   const exact = ALL_ITEMS.find((item) => item.href === pathname)
   if (exact) return exact

@@ -1,4 +1,4 @@
-import { NotificationFeedStatus } from '@/components/features/notifications/NotificationFeedStatus'
+import { NotificationFeedStatus } from '@/components/features/smtrack/notifications/NotificationFeedStatus'
 
 /** แถวสถานะ SSE stream + เลขเวอร์ชันแอปที่ท้าย sidebar */
 export function ConnectionStatus() {

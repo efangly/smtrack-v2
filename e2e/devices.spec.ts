@@ -32,7 +32,7 @@ test.describe('device management', () => {
 
     // exact ป้องกันไม่ให้ชนกับ "จัดการอุปกรณ์" ในเมนูย่อยของตั้งค่า
     await page.getByRole('link', { name: 'อุปกรณ์', exact: true }).click()
-    await expect(page).toHaveURL('/devices')
+    await expect(page).toHaveURL('/smtrack/devices')
     await expect(
       page.getByRole('heading', { name: 'รายการอุปกรณ์ทั้งหมด' }),
     ).toBeVisible()
@@ -46,10 +46,10 @@ test.describe('device management', () => {
 
     if (await firstDeviceLink.isVisible().catch(() => false)) {
       await firstDeviceLink.click()
-      await expect(page).toHaveURL(/\/devices\/.+/)
+      await expect(page).toHaveURL(/\/smtrack\/devices\/.+/)
 
       await expect(
-        page.getByRole('heading', { name: 'การตั้งค่าอุปกรณ์' }),
+        page.getByRole('button', { name: 'ตั้งค่าอุปกรณ์' }),
       ).toBeVisible()
       await expect(page.getByRole('heading', { name: 'โพรบ' })).toBeVisible()
       await expect(

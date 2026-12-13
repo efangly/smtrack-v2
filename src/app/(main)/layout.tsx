@@ -1,6 +1,6 @@
 import { PendingApprovalGate } from '@/components/features/auth/PendingApprovalGate'
-import { RealtimeFeedProvider } from '@/components/features/realtime/RealtimeFeedProvider'
-import { NotificationToastEmitter } from '@/components/features/notifications/NotificationToastEmitter'
+import { RealtimeFeedProvider } from '@/components/features/smtrack/realtime/RealtimeFeedProvider'
+import { NotificationToastEmitter } from '@/components/features/smtrack/notifications/NotificationToastEmitter'
 import { Sidebar } from '@/components/layout/Sidebar'
 import { Topbar } from '@/components/layout/Topbar'
 

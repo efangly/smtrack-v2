@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { smtrackDevicePath } from '@/lib/products'
 
 import { formatDateTime, formatTimeShort } from '@/lib/utils'
 import { useNotificationFeedStore } from '@/store/useNotificationFeedStore'
@@ -31,7 +32,7 @@ export function RecentNotificationsTicker() {
           <div className="min-w-0 flex-1 pb-1">
             <div className="flex items-center justify-between gap-2">
               <Link
-                href={`/devices/${encodeURIComponent(notification.serial)}`}
+                href={smtrackDevicePath(notification.serial)}
                 className="link link-hover truncate font-mono text-xs text-base-content/70"
               >
                 {notification.serial}

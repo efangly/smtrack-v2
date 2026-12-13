@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 
 import { SettingsGuard } from '@/components/features/settings/SettingsGuard'
-import { RepairAggregateList } from '@/components/features/repairs/RepairAggregateList'
+import { RepairAggregateList } from '@/components/features/smtrack/repairs/RepairAggregateList'
 
 export default function RepairsPage() {
   return (

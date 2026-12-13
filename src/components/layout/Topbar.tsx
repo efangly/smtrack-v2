@@ -3,22 +3,15 @@
 import { usePathname } from 'next/navigation'
 import { Menu } from 'lucide-react'
 
-import { NotificationBell } from '@/components/features/notifications/NotificationBell'
+import { NotificationBell } from '@/components/features/smtrack/notifications/NotificationBell'
 
 import { getNavItem } from './navItems'
 import { ThemeToggle } from './ThemeToggle'
 import { UserMenu } from './UserMenu'
 
-function getPageTitle(pathname: string): string {
-  const item = getNavItem(pathname)
-  if (item) return item.label
-  if (pathname.startsWith('/devices/')) return 'รายละเอียดอุปกรณ์'
-  return 'SMtrack'
-}
-
 export function Topbar() {
   const pathname = usePathname()
-  const title = getPageTitle(pathname)
+  const title = getNavItem(pathname)?.label ?? 'SMtrack'
 
   return (
     <header className="topbar-surface sticky top-0 z-40 border-b border-base-300 shadow-sm backdrop-blur">

@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
 
-import { DeviceNotificationsPanel } from '@/components/features/notifications/DeviceNotificationsPanel'
+import { DeviceNotificationsPanel } from '@/components/features/smtrack/notifications/DeviceNotificationsPanel'
 
 export default function NotificationsPage() {
   return (

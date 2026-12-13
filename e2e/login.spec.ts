@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-import { NAV_ITEMS, SETTINGS_ITEM } from '../src/components/layout/navItems'
+import { getNavGroups, SETTINGS_ITEM } from '../src/components/layout/navItems'
 import { ROLE_LABELS } from '../src/types/auth'
 
 const username = process.env.E2E_ADMIN_USERNAME
@@ -52,7 +52,7 @@ test.describe('login (admin)', () => {
     // environment are not menu bugs — only fail on genuine JS errors
     const isNavError = (text: string) => !/net::ERR_|Failed to load resource/.test(text)
 
-    for (const item of NAV_ITEMS) {
+    for (const item of getNavGroups(['smtrack']).flatMap((g) => g.items)) {
       await page.getByRole('link', { name: item.label, exact: true }).click()
       await expect(page).toHaveURL(item.href)
       await expect(

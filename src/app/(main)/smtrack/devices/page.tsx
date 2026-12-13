@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 
 import { Card } from '@/components/ui/Card'
-import { DeviceList } from '@/components/features/devices/DeviceList'
+import { DeviceList } from '@/components/features/smtrack/devices/DeviceList'
 
 export default function DevicesPage() {
   return (

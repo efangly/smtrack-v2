@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 
 import { useTelemetryLiveFeed } from './useTelemetryLiveFeed'
-import { RealtimeFeedProvider } from '@/components/features/realtime/RealtimeFeedProvider'
+import { RealtimeFeedProvider } from '@/components/features/smtrack/realtime/RealtimeFeedProvider'
 import type { LogDay } from '@/lib/api/telemetry'
 
 class MockEventSource {

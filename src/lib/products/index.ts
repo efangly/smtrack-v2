@@ -1,0 +1,48 @@
+// dashboard แสดงหลายระบบ (wiki `client-guides/multi-product.md`) แต่ละระบบมี id,
+// envelope และ realtime ของตัวเอง — ที่นี่มีเฉพาะส่วนกลางที่ทุกระบบใช้ร่วมกัน
+
+export const PRODUCT_IDS = ['smtrack', 'legacy', 'mcold'] as const
+export type ProductId = (typeof PRODUCT_IDS)[number]
+
+export const PRODUCT_LABELS: Record<ProductId, string> = {
+  smtrack: 'SMtrack',
+  legacy: 'SMtrack รุ่นเดิม',
+  mcold: 'mCOLD',
+}
+
+/** ชนิดกลางของหน้ารายการรวม — แต่ละระบบแปลงข้อมูลของตัวเองมาเป็นรูปนี้ */
+export interface DeviceSummary {
+  /** `${product}:${id}` — `sn` ของ legacy กับ mCOLD อยู่คนละ namespace */
+  key: string
+  product: ProductId
+  id: string
+  name: string
+  tenantId: string
+  departmentId: string
+  /** °C */
+  currentTemp: number | null
+  /** เวลาของข้อมูลล่าสุด ไม่ใช่เวลาที่ fetch */
+  lastSeenAt: Date | null
+  connectivity: 'live' | 'stale' | 'lost' | 'unknown'
+  alarm: 'none' | 'active' | 'unknown'
+}
+
+export function deviceKey(product: ProductId, id: string): string {
+  return `${product}:${id}`
+}
+
+/** ค่าเช่น `smtrack,mcold` — ไม่ได้ตั้งหรือไม่มีชื่อที่รู้จักเลย = เปิดแค่ smtrack */
+export function parseEnabledProducts(value: string | undefined): ProductId[] {
+  const names = (value ?? '').split(',').map((name) => name.trim())
+  const enabled = PRODUCT_IDS.filter((id) => names.includes(id))
+  return enabled.length > 0 ? enabled : ['smtrack']
+}
+
+// ต้องอ้าง process.env แบบเต็มชื่อ Next ถึงจะ inline ค่าเข้า bundle ตอน build
+export const ENABLED_PRODUCTS = parseEnabledProducts(
+  process.env.NEXT_PUBLIC_ENABLED_PRODUCTS,
+)
+
+export function smtrackDevicePath(staticName: string): string {
+  return `/smtrack/devices/${encodeURIComponent(staticName)}`
+}

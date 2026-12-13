@@ -1,6 +1,6 @@
 import { Card } from '@/components/ui/Card'
-import { DeviceList } from '@/components/features/devices/DeviceList'
-import { NotificationCategoryStatsRow } from '@/components/features/devices/NotificationCategoryStatsRow'
+import { DeviceList } from '@/components/features/smtrack/devices/DeviceList'
+import { NotificationCategoryStatsRow } from '@/components/features/smtrack/devices/NotificationCategoryStatsRow'
 
 export default function DashboardOverviewPage() {
   return (

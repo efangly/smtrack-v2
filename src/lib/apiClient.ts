@@ -121,7 +121,15 @@ export function toApiError(error: unknown): unknown {
   return error
 }
 
-function createApiClient(baseURL: string | undefined): AxiosInstance {
+/**
+ * client ของทุก service/ระบบ: แนบ token, แปลง error เป็น `ApiError` และ refresh
+ * เมื่อเจอ 401 เหมือนกันหมด ต่างกันแค่การแกะ response — ระบบที่ envelope ไม่เหมือน
+ * `/log`, `/auth` (หรือไม่มี envelope) ส่ง `unwrap` ของตัวเองมา
+ */
+export function createApiClient(
+  baseURL: string | undefined,
+  unwrap: (response: AxiosResponse) => AxiosResponse = unwrapEnvelope,
+): AxiosInstance {
   const client = axios.create({
     baseURL,
     headers: { 'Content-Type': 'application/json' },
@@ -129,20 +137,16 @@ function createApiClient(baseURL: string | undefined): AxiosInstance {
 
   client.interceptors.request.use(attachAuthHeader)
   client.interceptors.request.use(stripJsonContentTypeForFormData)
-  client.interceptors.response.use(unwrapEnvelope)
+  client.interceptors.response.use(unwrap)
   client.interceptors.response.use(
     (response) => response,
     (error) => Promise.reject(toApiError(error)),
   )
+  // ต้องต่อหลัง toApiError — refresh handler อ่าน status/config จาก ApiError
+  attachRefreshInterceptor(client)
 
   return client
 }
-
-export const apiClient = createApiClient(process.env.NEXT_PUBLIC_API_BASE_URL)
-
-export const authApiClient = createApiClient(
-  process.env.NEXT_PUBLIC_AUTH_API_BASE_URL,
-)
 
 let redirecting = false
 
@@ -245,10 +249,8 @@ export async function ensureFreshAccessToken(): Promise<void> {
   }
 }
 
-// ผูก interceptor นี้กับทั้ง apiClient และ authApiClient เพราะ endpoint ข้อมูลจริง
-// ส่วนใหญ่ (devices, probes, telemetry, ...) เรียกผ่าน apiClient ไม่ใช่ authApiClient
-// — refreshPromise ยังเป็นตัวแปรเดียวร่วมกันข้ามทั้งสอง client เพื่อ dedup ให้ยิง
-// /refresh แค่ครั้งเดียวแม้ 401 มาจากทั้งสอง client พร้อมกัน
+// refreshPromise เป็นตัวแปรเดียวร่วมกันข้ามทุก client จึงยิง /refresh แค่ครั้งเดียว
+// แม้ 401 มาจากหลาย client พร้อมกัน
 function attachRefreshInterceptor(client: AxiosInstance): void {
   client.interceptors.response.use(
     (response) => response,
@@ -271,5 +273,8 @@ function attachRefreshInterceptor(client: AxiosInstance): void {
   )
 }
 
-attachRefreshInterceptor(apiClient)
-attachRefreshInterceptor(authApiClient)
+export const apiClient = createApiClient(process.env.NEXT_PUBLIC_API_BASE_URL)
+
+export const authApiClient = createApiClient(
+  process.env.NEXT_PUBLIC_AUTH_API_BASE_URL,
+)

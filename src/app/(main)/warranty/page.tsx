@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 
 import { SettingsGuard } from '@/components/features/settings/SettingsGuard'
-import { WarrantyList } from '@/components/features/warranty/WarrantyList'
+import { WarrantyList } from '@/components/features/smtrack/warranty/WarrantyList'
 
 export default function WarrantyPage() {
   return (

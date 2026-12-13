@@ -6,6 +6,7 @@ import { ChevronRight } from 'lucide-react'
 import type { Device } from '@/types/device'
 import { useLatestTelemetry } from '@/hooks/useLatestTelemetry'
 import { useDeviceProbeTelemetry } from '@/hooks/useDeviceProbeTelemetry'
+import { smtrackDevicePath } from '@/lib/products'
 
 import { DeviceStatusBadge } from './DeviceStatusBadge'
 import { DeviceTelemetryIcons } from './DeviceTelemetryIcons'
@@ -14,7 +15,7 @@ import { ProbeDoorIcons, ProbeInfoLine, ProbeTempHumiLine } from './ProbeTelemet
 export function DeviceRow({ device }: { device: Device }) {
   const { data: telemetry } = useLatestTelemetry(device.id)
   const { data: probes, isLoading: probesLoading } = useDeviceProbeTelemetry(device.id)
-  const href = `/devices/${encodeURIComponent(device.staticName)}`
+  const href = smtrackDevicePath(device.staticName)
   const singleProbe = probes && probes.length === 1 ? probes[0] : undefined
   const multiProbe = probes && probes.length > 1 ? probes : undefined
 
