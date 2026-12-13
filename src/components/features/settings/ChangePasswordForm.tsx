@@ -1,10 +1,13 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
+import toast from 'react-hot-toast'
 import { z } from 'zod'
 
-import { useHydrated } from '@/hooks/useHydrated'
+import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { useResetPassword } from '@/hooks/useResetPassword'
 import { useAuthStore } from '@/store/useAuthStore'
 
@@ -30,8 +33,11 @@ const FIELDS: { name: keyof ChangePasswordValues; label: string }[] = [
 ]
 
 export function ChangePasswordForm() {
-  const hydrated = useHydrated()
-  const userId = useAuthStore((state) => state.payload?.id)
+  const router = useRouter()
+  const queryClient = useQueryClient()
+  const { data: user, hydrated } = useCurrentUser()
+  const username = user?.username
+  const logout = useAuthStore((state) => state.logout)
   const resetPassword = useResetPassword()
 
   const {
@@ -45,13 +51,22 @@ export function ChangePasswordForm() {
   })
 
   const onSubmit = handleSubmit((values) => {
-    if (!userId) return
+    if (!username) return
     resetPassword.mutate(
       {
-        id: userId,
+        username,
         dto: { password: values.password, oldPassword: values.oldPassword },
       },
-      { onSuccess: () => reset() },
+      {
+        // server ไม่ให้ session เดิม refresh อีกแล้ว จึงพาไป login ใหม่เลย
+        onSuccess: () => {
+          reset()
+          toast('กรุณาเข้าสู่ระบบใหม่ด้วยรหัสผ่านใหม่')
+          logout()
+          queryClient.clear()
+          router.push('/login')
+        },
+      },
     )
   })
 
@@ -90,7 +105,7 @@ export function ChangePasswordForm() {
       <button
         type="submit"
         className="btn btn-primary btn-sm self-start"
-        disabled={resetPassword.isPending || !userId}
+        disabled={resetPassword.isPending || !username}
       >
         {resetPassword.isPending && (
           <span className="loading loading-spinner loading-xs" />

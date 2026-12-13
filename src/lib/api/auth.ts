@@ -1,9 +1,7 @@
 import { z } from 'zod'
 
 import { authApiClient, ensureFreshAccessToken } from '@/lib/apiClient'
-import { hasFile, toFormData } from '@/lib/api/formData'
 import { getStoredRefreshToken } from '@/lib/authToken'
-import { UserSchema, type CreateUserInput, type User } from '@/lib/api/users'
 import type { LoginRequest, LoginResult, RefreshResult } from '@/types/auth'
 
 export async function login(payload: LoginRequest): Promise<LoginResult> {
@@ -22,18 +20,6 @@ export async function revokeSession(): Promise<void> {
   const token = getStoredRefreshToken()
   if (!token) return
   await authApiClient.post('/logout', { token }, { timeout: 5000 })
-}
-
-// POST /auth/register เป็น endpoint สาธารณะและรับไฟล์ `image` ได้ ต่างจาก POST /auth/user
-// ที่ต้องมีสิทธิ์ admin แต่รับ JSON เท่านั้น — หน้าตั้งค่าจึงเลือกใช้ตัวนี้เมื่อมีการแนบรูป
-export async function register(
-  dto: CreateUserInput & { image?: File },
-): Promise<User> {
-  const { data } = await authApiClient.post(
-    '/register',
-    hasFile(dto) ? toFormData(dto) : dto,
-  )
-  return UserSchema.parse(data)
 }
 
 export const AuthHealthSchema = z.looseObject({

@@ -1,6 +1,12 @@
 import { authApiClient } from '@/lib/apiClient'
 
-import { createUser, getUsers, resetPassword, updateUser } from './users'
+import {
+  createUser,
+  getUsers,
+  resetPassword,
+  updateUser,
+  updateUserPicture,
+} from './users'
 
 jest.mock('@/lib/apiClient', () => ({
   authApiClient: {
@@ -16,17 +22,16 @@ const mockClient = jest.mocked(authApiClient)
 
 const userPayload = {
   id: 'u-1',
-  wardId: 'w-1',
+  tenantId: 't-1',
+  departmentIds: ['d-1'],
   username: 'somchai',
   status: true,
   role: 'ADMIN',
   display: 'สมชาย',
   pic: null,
   comment: null,
-  createBy: null,
-  createAt: '2026-07-01T00:00:00Z',
-  updateAt: '2026-07-01T00:00:00Z',
-  ward: { id: 'w-1', wardName: 'ICU', hosId: 'h-1' },
+  tenant: { name: 'รพ.ทดสอบ', kind: 'HOSPITAL', labels: {} },
+  departments: [{ id: 'd-1', name: 'ICU' }],
 }
 
 beforeEach(() => {
@@ -34,94 +39,67 @@ beforeEach(() => {
 })
 
 describe('getUsers', () => {
-  it('parses the list including the preloaded ward relation', async () => {
+  it('parses the list with tenant and departments', async () => {
     mockClient.get.mockResolvedValue({ data: [userPayload] })
 
     const users = await getUsers()
 
     expect(mockClient.get).toHaveBeenCalledWith('/user')
-    expect(users[0].ward?.wardName).toBe('ICU')
+    expect(users[0].departments?.[0].name).toBe('ICU')
   })
 
-  // relation ฝั่ง Go มี `omitempty` จึงหายไปทั้ง key เมื่อผู้ใช้ยังไม่ผูกวอร์ด
-  it('accepts users without a ward relation', async () => {
-    const withoutWard = { ...userPayload }
-    delete (withoutWard as Partial<typeof userPayload>).ward
-    mockClient.get.mockResolvedValue({ data: [withoutWard] })
-
-    await expect(getUsers()).resolves.toHaveLength(1)
-  })
-
-  it('rejects a payload with an unknown role', async () => {
+  it('accepts custom role names', async () => {
     mockClient.get.mockResolvedValue({
-      data: [{ ...userPayload, role: 'WIZARD' }],
+      data: [{ ...userPayload, role: 'LAB_HEAD' }],
     })
 
-    await expect(getUsers()).rejects.toThrow()
+    await expect(getUsers()).resolves.toHaveLength(1)
   })
 })
 
 describe('createUser', () => {
-  // POST /auth/user ไม่ได้อ่าน FormFile จึงต้องส่ง JSON ไม่ใช่ FormData
   it('sends a plain JSON body', async () => {
     mockClient.post.mockResolvedValue({ data: userPayload })
+    const dto = { tenantId: 't-1', username: 'somchai', password: '1234' }
 
-    await createUser({ wardId: 'w-1', username: 'somchai', password: '1234' })
+    await createUser(dto)
 
-    const [, body] = mockClient.post.mock.calls[0]
-    expect(body).not.toBeInstanceOf(FormData)
-    expect(body).toEqual({
-      wardId: 'w-1',
-      username: 'somchai',
-      password: '1234',
-    })
+    expect(mockClient.post).toHaveBeenCalledWith('/user', dto)
   })
 })
 
 describe('updateUser', () => {
-  it('sends JSON when no image is attached', async () => {
+  it('sends JSON and encodes the id into the path', async () => {
     mockClient.put.mockResolvedValue({ data: userPayload })
 
-    await updateUser('u-1', { display: 'สมชาย ใจดี' })
+    await updateUser('u/1', { departmentIds: [] })
 
-    const [url, body] = mockClient.put.mock.calls[0]
-    expect(url).toBe('/user/u-1')
-    expect(body).not.toBeInstanceOf(FormData)
+    expect(mockClient.put).toHaveBeenCalledWith('/user/u%2F1', {
+      departmentIds: [],
+    })
   })
 
-  it('switches to multipart when an image is attached', async () => {
+  it('uploads the picture as multipart', async () => {
     mockClient.put.mockResolvedValue({ data: userPayload })
     const image = new File(['x'], 'avatar.png', { type: 'image/png' })
 
-    await updateUser('u-1', { display: 'สมชาย', image })
+    await updateUserPicture('u-1', image)
 
     const [, body] = mockClient.put.mock.calls[0]
-    expect(body).toBeInstanceOf(FormData)
-    const formData = body as FormData
-    expect(formData.get('display')).toBe('สมชาย')
-    expect(formData.get('image')).toBe(image)
-  })
-
-  it('encodes the id into the path', async () => {
-    mockClient.put.mockResolvedValue({ data: userPayload })
-
-    await updateUser('u/1', { display: 'x' })
-
-    expect(mockClient.put.mock.calls[0][0]).toBe('/user/u%2F1')
+    expect((body as FormData).get('image')).toBe(image)
   })
 })
 
 describe('resetPassword', () => {
-  // ResetPassword ฝั่ง service คืนเป็นข้อความ ไม่ใช่ entity
-  it('parses the string response', async () => {
+  it('addresses the account by username and parses the string response', async () => {
     mockClient.patch.mockResolvedValue({ data: 'Password reset successfully' })
 
-    const result = await resetPassword('u-1', {
+    const result = await resetPassword('somchai', {
       password: '5678',
       oldPassword: '1234',
     })
 
-    expect(mockClient.patch).toHaveBeenCalledWith('/reset/u-1', {
+    expect(mockClient.patch).toHaveBeenCalledWith('/reset/somchai', {
       password: '5678',
       oldPassword: '1234',
     })

@@ -199,4 +199,16 @@ wiki ที่ `v2/docs` ระบุ 3 product ที่ dashboard ต้อง
 
 ยังไม่ทำ: แก้ `labels` ของ tenant, restore, ตั้ง `hidden`
 
-**3b ที่ค้าง:** ผู้ใช้ (`UserList`, `UserFormDialog` ยังเรียก `/ward` และ `/user` แบบเก่า จึงใช้กับ auth v2 ไม่ได้), บัญชีของฉัน, `SidebarBrand`, เปลี่ยนรหัสผ่าน
+### Phase 3b: ผู้ใช้ / บัญชีของฉัน (2026-12-13)
+
+`UserList`, `UserFormDialog`, เปลี่ยนรหัสผ่าน ใช้ auth v2 แล้ว ลบ `wards.ts`, `useWards`, `useUser`, `register()`
+(`AccountCard`, `SidebarBrand` เป็น v2 อยู่แล้วตั้งแต่ Phase 1)
+
+- หลาย department, role จาก `GET /auth/role?kind=`, ปุ่มและตัวเลือกตาม role ceiling
+- reset ใช้ username; คนที่ไม่ใช่ SUPER ต้องกรอกรหัสเดิมของบัญชีเป้าหมาย; เปลี่ยนรหัสตัวเองแล้วพาไป login ใหม่
+- บัญชีตัวเองในรายการ: แก้ role / tenant / สถานะ ไม่ได้, ไม่มีปุ่มลบและ reset
+
+ตรวจกับข้อมูลจริง (บัญชี SUPER): รายการ 1100 บัญชี, ฟอร์มแก้/เพิ่ม, หน้าบัญชี, เปลี่ยนรหัส (ดักคำสั่งเขียนไว้ ยังไม่เคยเขียนจริง)
+e2e `settings`, `sidebar`: แก้ spec ที่ login ซ้ำและอ้าง `<h1>ตั้งค่า</h1>` ที่ไม่มีแล้ว
+
+ยังไม่ได้ตรวจ: บัญชี ADMIN / SERVICE จริง, การอัปโหลดรูปจริง, restore ผู้ใช้ (ไม่ได้ทำ UI)

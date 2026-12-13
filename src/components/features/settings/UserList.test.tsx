@@ -2,15 +2,20 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
+import * as rolesApi from '@/lib/api/roles'
+import * as tenantsApi from '@/lib/api/tenants'
 import * as usersApi from '@/lib/api/users'
-import * as wardsApi from '@/lib/api/wards'
 import { useAuthStore } from '@/store/useAuthStore'
-import type { Role, Tier } from '@/types/auth'
+import type { Tier } from '@/types/auth'
 
 import { UserList } from './UserList'
 
 jest.mock('@/lib/api/users')
-jest.mock('@/lib/api/wards')
+jest.mock('@/lib/api/roles')
+jest.mock('@/lib/api/tenants', () => ({
+  ...jest.requireActual('@/lib/api/tenants'),
+  getTenants: jest.fn(),
+}))
 
 // usePaginationParams เรียก useRouter/useSearchParams ซึ่งไม่มี app router ในเทส
 jest.mock('next/navigation', () => ({
@@ -19,14 +24,18 @@ jest.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }))
 
-function renderWithClient(ui: React.ReactElement) {
+function renderList() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
-  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>)
+  return render(
+    <QueryClientProvider client={client}>
+      <UserList />
+    </QueryClientProvider>,
+  )
 }
 
-function signInAs(role: Role) {
+function signInAs(role: string, tier: Tier) {
   useAuthStore.setState({
     token: 'token',
     refreshToken: 'refresh',
@@ -34,66 +43,76 @@ function signInAs(role: Role) {
       id: 'me',
       name: 'ฉัน',
       role,
-      tier: role === 'USER' ? 'MEMBER' : role === 'LEGACY_ADMIN' ? 'ADMIN' : (role as Tier),
-      tenantId: 'h-1',
+      tier,
+      tenantId: 't-1',
       tenantKind: 'HOSPITAL',
-      departmentIds: ['w-1'],
+      departmentIds: ['d-1'],
       permissions: [],
     },
   })
 }
 
-const users: usersApi.User[] = [
-  {
+function makeUser(overrides: Partial<usersApi.User>): usersApi.User {
+  return {
     id: 'u-1',
-    wardId: 'w-1',
+    tenantId: 't-1',
+    departmentIds: ['d-1'],
     username: 'somchai',
     status: true,
     role: 'ADMIN',
     display: 'สมชาย',
     pic: null,
     comment: null,
-    createBy: null,
-    createAt: '2026-07-01T00:00:00Z',
-    updateAt: '2026-07-01T00:00:00Z',
-    ward: { id: 'w-1', wardName: 'ICU', hosId: 'h-1' },
-  },
-  {
+    tenant: { name: 'รพ.ทดสอบ', kind: 'HOSPITAL' },
+    departments: [{ id: 'd-1', name: 'ICU' }],
+    ...overrides,
+  }
+}
+
+const users = [
+  makeUser({}),
+  makeUser({
     id: 'u-2',
-    wardId: 'w-2',
     username: 'malee',
-    status: false,
     role: 'USER',
+    status: false,
     display: null,
-    pic: null,
-    comment: null,
-    createBy: null,
-    createAt: '2026-07-01T00:00:00Z',
-    updateAt: '2026-07-01T00:00:00Z',
-    ward: { id: 'w-2', wardName: 'OPD', hosId: 'h-1' },
-  },
+    departmentIds: ['d-2'],
+    departments: [{ id: 'd-2', name: 'OPD' }],
+  }),
 ]
 
 beforeEach(() => {
   jest.clearAllMocks()
   jest.mocked(usersApi.getUsers).mockResolvedValue(users)
-  jest.mocked(wardsApi.getWards).mockResolvedValue([
+  jest.mocked(rolesApi.getRoles).mockResolvedValue([
+    { name: 'ADMIN', tier: 'ADMIN' },
+    { name: 'USER', tier: 'MEMBER' },
+  ])
+  jest.mocked(tenantsApi.getTenants).mockResolvedValue([
     {
-      id: 'w-1',
-      wardName: 'ICU',
-      wardSeq: 1,
-      type: 'NEW',
-      hosId: 'h-1',
-      createAt: '2026-07-01T00:00:00Z',
-      updateAt: '2026-07-01T00:00:00Z',
+      id: 't-1',
+      seq: 1,
+      name: 'รพ.ทดสอบ',
+      kind: 'HOSPITAL',
+      pic: null,
+      departments: [
+        { id: 'd-1', seq: 1, tenantId: 't-1', name: 'ICU' },
+        { id: 'd-2', seq: 2, tenantId: 't-1', name: 'OPD' },
+      ],
     },
   ])
 })
 
+const dialogByTitle = (title: string) =>
+  screen
+    .getByText(title, { selector: 'h3' })
+    .closest('.modal-box') as HTMLElement
+
 describe('UserList', () => {
-  it('renders each user with its ward and status', async () => {
-    signInAs('SUPER')
-    renderWithClient(<UserList />)
+  it('renders each user with departments and status', async () => {
+    signInAs('SUPER', 'SUPER')
+    renderList()
 
     const row = (await screen.findByText('somchai')).closest(
       'tr',
@@ -105,9 +124,9 @@ describe('UserList', () => {
     expect(within(disabledRow).getByText('ปิดใช้งาน')).toBeInTheDocument()
   })
 
-  it('hides the management column and add button for roles without permission', async () => {
-    signInAs('USER')
-    renderWithClient(<UserList />)
+  it('hides management from members', async () => {
+    signInAs('USER', 'MEMBER')
+    renderList()
 
     await screen.findByText('somchai')
     expect(screen.queryByText('การจัดการ')).not.toBeInTheDocument()
@@ -116,69 +135,130 @@ describe('UserList', () => {
     ).not.toBeInTheDocument()
   })
 
-  it('filters the table by keyword', async () => {
-    signInAs('SUPER')
+  it('lets an ADMIN act only on users below its role ceiling', async () => {
+    signInAs('ADMIN', 'ADMIN')
+    renderList()
+
+    expect(
+      await screen.findByRole('button', { name: 'แก้ไข malee' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'แก้ไข somchai' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('filters the table by department name', async () => {
+    signInAs('SUPER', 'SUPER')
     const user = userEvent.setup()
-    renderWithClient(<UserList />)
+    renderList()
 
     await screen.findByText('somchai')
     await user.type(
       screen.getByRole('searchbox', { name: 'ค้นหาผู้ใช้' }),
-      'malee',
+      'opd',
     )
 
     expect(screen.queryByText('somchai')).not.toBeInTheDocument()
     expect(screen.getByText('malee')).toBeInTheDocument()
   })
 
-  // POST /user รับ JSON เท่านั้น รูปจึงต้องตามไปเป็น PUT อีกครั้งหลังสร้างสำเร็จ
-  it('uploads the picture as a second step after creating a user', async () => {
-    signInAs('SUPER')
-    const created = { ...users[0], id: 'u-new', username: 'newbie' }
-    jest.mocked(usersApi.createUser).mockResolvedValue(created)
-    jest.mocked(usersApi.updateUser).mockResolvedValue(created)
+  it('creates a user with departments, then uploads the picture', async () => {
+    signInAs('ADMIN', 'ADMIN')
+    jest
+      .mocked(usersApi.createUser)
+      .mockResolvedValue(makeUser({ id: 'u-new' }))
 
     const user = userEvent.setup()
-    renderWithClient(<UserList />)
+    renderList()
 
     await screen.findByText('somchai')
     await user.click(screen.getByRole('button', { name: 'เพิ่มผู้ใช้' }))
+    const dialog = dialogByTitle('เพิ่มผู้ใช้')
 
-    const dialog = screen
-      .getByText('เพิ่มผู้ใช้', { selector: 'h3' })
-      .closest('.modal-box') as HTMLElement
-    // ช่องที่ยังใช้ <label> แบบไม่ผูก htmlFor ต้องหาตามลำดับ/ชนิดแทน
-    await user.type(within(dialog).getAllByRole('textbox')[0], 'newbie')
-    await user.type(
-      dialog.querySelector('input[type="password"]') as HTMLElement,
-      'secret',
-    )
-    // ช่องวอร์ดเป็น SearchableSelect — เปิด panel แล้วคลิก option
-    // (panel ถูก portal ออกไปนอก .modal-box จึงหาด้วย screen ไม่ใช่ within(dialog))
-    await user.click(within(dialog).getByLabelText('วอร์ด *'))
-    await user.click(screen.getByRole('option', { name: /ICU/ }))
+    // tier ADMIN ไม่ได้เลือก tenant และให้ได้แค่ role ใต้เพดานของตัวเอง
+    expect(within(dialog).queryByLabelText('องค์กร *')).not.toBeInTheDocument()
+    await within(dialog).findByRole('checkbox', { name: 'OPD' })
+    expect(
+      within(within(dialog).getByLabelText('สิทธิ์'))
+        .getAllByRole('option')
+        .map((option) => option.getAttribute('value')),
+    ).toEqual(['USER', 'GUEST'])
 
+    await user.type(within(dialog).getByLabelText('ชื่อผู้ใช้ *'), 'newbie')
+    await user.type(within(dialog).getByLabelText('รหัสผ่าน *'), 'secret')
+    await user.click(within(dialog).getByRole('checkbox', { name: 'OPD' }))
     const pic = new File(['x'], 'avatar.png', { type: 'image/png' })
     await user.upload(within(dialog).getByLabelText('รูปโปรไฟล์'), pic)
     await user.click(within(dialog).getByRole('button', { name: 'บันทึก' }))
 
-    await waitFor(() => expect(usersApi.createUser).toHaveBeenCalled())
-    // ขั้นแรกต้องไม่มีรูปติดไปด้วย ไม่งั้น backend จะไม่รับ
-    expect(
-      jest.mocked(usersApi.createUser).mock.calls[0][0],
-    ).not.toHaveProperty('image')
     await waitFor(() =>
-      expect(usersApi.updateUser).toHaveBeenCalledWith('u-new', { image: pic }),
+      expect(usersApi.updateUserPicture).toHaveBeenCalledWith('u-new', pic),
+    )
+    expect(usersApi.createUser).toHaveBeenCalledWith({
+      tenantId: 't-1',
+      departmentIds: ['d-2'],
+      username: 'newbie',
+      password: 'secret',
+      role: 'USER',
+      status: true,
+    })
+  })
+
+  it('sends only the fields that changed', async () => {
+    signInAs('SUPER', 'SUPER')
+    const user = userEvent.setup()
+    renderList()
+
+    await user.click(await screen.findByRole('button', { name: 'แก้ไข malee' }))
+    const dialog = dialogByTitle('แก้ไขผู้ใช้')
+    await user.click(
+      await within(dialog).findByRole('checkbox', { name: 'ICU' }),
+    )
+    await user.click(within(dialog).getByRole('button', { name: 'บันทึก' }))
+
+    await waitFor(() =>
+      expect(usersApi.updateUser).toHaveBeenCalledWith('u-2', {
+        departmentIds: expect.arrayContaining(['d-1', 'd-2']),
+      }),
+    )
+  })
+
+  it('asks for the old password unless the caller is SUPER', async () => {
+    signInAs('SERVICE', 'SERVICE')
+    const user = userEvent.setup()
+    renderList()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'รีเซ็ตรหัสผ่าน malee' }),
+    )
+    const dialog = dialogByTitle('รีเซ็ตรหัสผ่าน')
+    await user.type(
+      within(dialog).getByLabelText('รหัสผ่านเดิมของบัญชีนี้'),
+      'old-pass',
+    )
+    const [next, confirm] = Array.from(
+      dialog.querySelectorAll<HTMLInputElement>(
+        'input[autocomplete="new-password"]',
+      ),
+    )
+    await user.type(next, 'new-pass')
+    await user.type(confirm, 'new-pass')
+    await user.click(within(dialog).getByRole('button', { name: 'รีเซ็ต' }))
+
+    await waitFor(() =>
+      expect(usersApi.resetPassword).toHaveBeenCalledWith('malee', {
+        password: 'new-pass',
+        oldPassword: 'old-pass',
+      }),
     )
   })
 
   it('does not delete until the confirm dialog is accepted', async () => {
-    signInAs('SUPER')
+    signInAs('SUPER', 'SUPER')
     const user = userEvent.setup()
-    renderWithClient(<UserList />)
+    renderList()
 
-    await screen.findByText('somchai')
-    await user.click(screen.getByRole('button', { name: 'ลบ somchai' }))
+    await user.click(await screen.findByRole('button', { name: 'ลบ somchai' }))
 
     expect(usersApi.deleteUser).not.toHaveBeenCalled()
 

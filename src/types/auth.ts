@@ -1,19 +1,6 @@
 import { z } from 'zod'
 
-export const RoleSchema = z.enum([
-  'SUPER',
-  'SERVICE',
-  'ADMIN',
-  'USER',
-  'LEGACY_ADMIN',
-  'LEGACY_USER',
-  'GUEST',
-])
-export type Role = z.infer<typeof RoleSchema>
-
-export const ROLE_OPTIONS = RoleSchema.options
-
-export const ROLE_LABELS: Record<Role, string> = {
+export const ROLE_LABELS = {
   SUPER: 'ผู้ดูแลระบบสูงสุด',
   SERVICE: 'ฝ่ายบริการ',
   ADMIN: 'ผู้ดูแลโรงพยาบาล',
@@ -21,7 +8,8 @@ export const ROLE_LABELS: Record<Role, string> = {
   LEGACY_ADMIN: 'ผู้ดูแล (ระบบเดิม)',
   LEGACY_USER: 'ผู้ใช้งาน (ระบบเดิม)',
   GUEST: 'ผู้เยี่ยมชม',
-}
+} as const
+export type Role = keyof typeof ROLE_LABELS
 
 /** auth v2 มี role ที่กำหนดเองได้ จึงเป็น string ใดก็ได้ ไม่จำกัดแค่ `Role` */
 export function roleLabel(role: string): string {

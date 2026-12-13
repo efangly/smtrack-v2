@@ -164,14 +164,16 @@ npm test
 - interceptor `toApiError` ถูกลงทะเบียนก่อน interceptor refresh ดังนั้น refresh handler จะได้ `ApiError` ไม่ใช่ `AxiosError` — `ApiError` จึงพก `config` ติดไปด้วยเพื่อให้ retry request เดิมได้ อย่าถอด field นี้ออก
 - envelope ของสอง service ไม่เหมือนกัน: log service ส่ง `statusCode` มาด้วย ส่วน auth service มีแค่ `{ message, success, data }` — `toApiError` จึง fallback ไปใช้ HTTP status
 - endpoint ที่ผลลัพธ์เป็น **string ไม่ใช่ entity**: `PATCH /reset/:username`
-- `POST /user` รับ **JSON เท่านั้น** (handler ไม่อ่าน FormFile) ส่วน `PUT /user/:id`, `POST /register`, `POST|PUT /tenant` รับไฟล์ผ่าน form field ชื่อ `image` — ใช้ `toFormData`/`hasFile` จาก `src/lib/api/formData.ts` เลือกโหมดให้อัตโนมัติ
+- reset ใช้ **username** ไม่ใช่ id และทุกคนยกเว้น tier SUPER ต้องส่ง `oldPassword` ของบัญชีเป้าหมาย หลังเปลี่ยนรหัสตัวเองต้องพาไป login ใหม่
+- การให้ role และแก้/ลบผู้ใช้ติด role ceiling ตาม `tier` (`assignableRoles` / `canAssignTier` ใน `permissions.ts`) ตัวเลือก role มาจาก `GET /auth/role?kind=`
+- `POST /user` รับ **JSON เท่านั้น** (handler ไม่อ่าน FormFile) ส่วน `PUT /user/:id`, `POST|PUT /tenant` รับไฟล์ผ่าน form field ชื่อ `image` — ใช้ `toFormData`/`hasFile` จาก `src/lib/api/formData.ts` ส่วนรูปผู้ใช้ส่งเป็น PUT แยก (`updateUserPicture`) เพราะ `departmentIds` ผ่าน multipart ยังไม่ยืนยันว่า server อ่านได้
 
 ### เมนูตั้งค่า (`/settings/*`)
 
 - โครง: `/settings` redirect ไป `/settings/account` แล้วมี `notifications` (ตั้งค่าเสียงแจ้งเตือน), `users`, `tenants`, `devices`, `firmware`, `backup` เป็น sub-route
 - ไม่มีเมนู/route แยกสำหรับ department — จัดการผ่าน section ในโมดัลแก้ไข tenant (`TenantDepartmentsSection`) ที่ `/settings/tenants` (`/settings/hospitals` เป็น redirect) หน้ารายการใช้คำว่า "โรงพยาบาล" ส่วนคำเรียก department ใช้ `tenantLabel()`
 - dialog ที่ portal ออกจากในฟอร์มต้องมี `onSubmit={(e) => e.stopPropagation()}` เพราะ React ส่ง event ขึ้นตามต้นไม้ component ไม่ใช่ DOM
-- `<h1>ตั้งค่า</h1>` อยู่ที่ `src/app/(main)/settings/layout.tsx` **ที่เดียว** — หน้าย่อยใส่ได้แค่หัวข้อระดับการ์ด
+- หน้าตั้งค่าไม่มี `<h1>` รวม (ชื่อหน้าอยู่ใน breadcrumb) — หน้าย่อยใส่แค่หัวข้อระดับการ์ด
 - เมนูย่อยประกาศใน `NavItem.children` (`src/components/layout/navItems.ts`) พร้อม `can` predicate ส่วน `SidebarNav` เป็นตัวกรองตาม role (ต้องผ่าน `useHydrated()` ก่อน ไม่งั้น hydration ไม่ตรง)
 - `src/proxy.ts` เช็คแค่ว่ามี token cookie **ไม่ได้เช็ค role** — หน้าที่จำกัดสิทธิ์ต้องครอบด้วย `SettingsGuard` (รับ prop เป็น key ไม่ใช่ function เพราะ page เป็น Server Component ส่ง function ข้าม boundary ไม่ได้)
 - สิทธิ์ใน `src/lib/permissions.ts`: route ของ `/auth` ตัดสินด้วย `tier` ส่วน `/log` ตัดสินด้วยชื่อ `role` (ฟังก์ชันรับ user ทั้งก้อน ไม่ใช่ role) — มี `src/lib/permissions.test.ts` ล็อกตารางนี้ไว้

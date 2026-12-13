@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/Badge'
 import { ImageUploadField } from '@/components/ui/ImageUploadField'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { useUpdateMyPicture } from '@/hooks/useUpdateMyPicture'
+import { tenantLabel } from '@/lib/api/tenants'
 import { resolveApiImageUrl } from '@/lib/imageUrl'
 import { roleLabel } from '@/types/auth'
 
@@ -22,18 +23,15 @@ export function AccountCard() {
 
   const displayName = user?.display ?? payload.name
 
-  // tenant ตั้งคำเรียกของตัวเองได้ (เช่น โรงงานใช้ "ไลน์ผลิต" แทน "วอร์ด")
-  const labels = user?.tenant?.labels
-
   const rows: { label: string; value: string }[] = [
     { label: 'ชื่อผู้ใช้', value: user?.username ?? '-' },
     { label: 'ชื่อที่แสดง', value: displayName },
     {
-      label: labels?.department?.th ?? 'วอร์ด',
+      label: tenantLabel(user?.tenant, 'department'),
       value: user?.departments?.map((d) => d.name).join(', ') || '-',
     },
     {
-      label: labels?.tenant?.th ?? 'โรงพยาบาล',
+      label: tenantLabel(user?.tenant, 'tenant'),
       value: user?.tenant?.name ?? '-',
     },
   ]

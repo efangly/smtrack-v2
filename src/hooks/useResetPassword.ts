@@ -9,8 +9,13 @@ import { ApiError } from '@/lib/apiClient'
 // ไม่ต้อง invalidate อะไร — รหัสผ่านไม่เคยถูกส่งกลับมาใน payload ของผู้ใช้
 export function useResetPassword() {
   return useMutation({
-    mutationFn: ({ id, dto }: { id: string; dto: ResetPasswordInput }) =>
-      resetPassword(id, dto),
+    mutationFn: ({
+      username,
+      dto,
+    }: {
+      username: string
+      dto: ResetPasswordInput
+    }) => resetPassword(username, dto),
     onSuccess: () => {
       toast.success('เปลี่ยนรหัสผ่านสำเร็จ')
     },

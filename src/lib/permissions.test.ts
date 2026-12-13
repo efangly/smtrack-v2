@@ -7,6 +7,8 @@ import {
   canManageDepartments,
   isPendingApproval,
   type PermissionSubject,
+  assignableRoles,
+  roleTier,
 } from './permissions'
 import type { Tier } from '@/types/auth'
 
@@ -65,5 +67,29 @@ describe('isPendingApproval', () => {
     expect(check('ADMIN', 'ADMIN', [])).toBe(false)
     expect(check('SUPER', 'SUPER', [])).toBe(false)
     expect(check('USER', 'MEMBER', ['d1'])).toBe(false)
+  })
+})
+
+describe('role ceiling', () => {
+  const catalogue = [
+    { name: 'ADMIN', tier: 'ADMIN' as const },
+    { name: 'USER', tier: 'MEMBER' as const },
+    { name: 'LAB_HEAD', tier: 'ADMIN' as const },
+  ]
+  const as = (tier: 'SUPER' | 'SERVICE' | 'ADMIN' | 'MEMBER') => ({
+    role: tier,
+    tier,
+  })
+
+  it('treats a role missing from the catalogue as ADMIN', () => {
+    expect(roleTier('GONE', catalogue)).toBe('ADMIN')
+    expect(roleTier('SERVICE', catalogue)).toBe('SERVICE')
+  })
+
+  it('limits which roles each tier may assign', () => {
+    expect(assignableRoles(as('SUPER'), catalogue)).toContain('SUPER')
+    expect(assignableRoles(as('SERVICE'), catalogue)).not.toContain('SUPER')
+    expect(assignableRoles(as('ADMIN'), catalogue)).toEqual(['USER', 'GUEST'])
+    expect(assignableRoles(as('MEMBER'), catalogue)).toEqual([])
   })
 })

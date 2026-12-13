@@ -1,4 +1,4 @@
-import type { UserJwtPayload } from '@/types/auth'
+import type { Tier, UserJwtPayload } from '@/types/auth'
 
 export type PermissionSubject =
   | Pick<UserJwtPayload, 'role' | 'tier'>
@@ -61,5 +61,42 @@ export function isPendingApproval(
   if (user.tier === 'GUEST') return true
   return (
     !LOG_WIDE_SCOPE_ROLES.includes(user.role) && !user.departmentIds?.length
+  )
+}
+
+// role ceiling ของ auth service (wiki `auth.md`) — ใช้กับการให้ role และการแก้/ลบ
+// ผู้ใช้ที่ถือ role นั้นอยู่
+const ASSIGNABLE_TIERS: Record<Tier, Tier[]> = {
+  SUPER: ['SUPER', 'SERVICE', 'ADMIN', 'MEMBER', 'GUEST'],
+  SERVICE: ['SERVICE', 'ADMIN', 'MEMBER', 'GUEST'],
+  ADMIN: ['MEMBER', 'GUEST'],
+  MEMBER: [],
+  GUEST: [],
+}
+const PLATFORM_ROLES = ['SUPER', 'SERVICE', 'GUEST'] as const
+
+type RoleTier = { name: string; tier: Tier }
+
+/** role ที่ไม่อยู่ใน catalogue ถือเป็น ADMIN เหมือนที่ server ทำ */
+export function roleTier(role: string, catalogue: RoleTier[]): Tier {
+  const platform = PLATFORM_ROLES.find((name) => name === role)
+  return platform ?? catalogue.find((d) => d.name === role)?.tier ?? 'ADMIN'
+}
+
+export function canAssignTier(
+  user: PermissionSubject,
+  target: Tier,
+): boolean {
+  return !!user && ASSIGNABLE_TIERS[user.tier].includes(target)
+}
+
+/** ชื่อ role ที่ผู้ใช้คนนี้กำหนดให้คนอื่นได้ใน tenant ที่ใช้ catalogue นี้ */
+export function assignableRoles(
+  user: PermissionSubject,
+  catalogue: RoleTier[],
+): string[] {
+  const names = new Set([...catalogue.map((d) => d.name), ...PLATFORM_ROLES])
+  return [...names].filter((name) =>
+    canAssignTier(user, roleTier(name, catalogue)),
   )
 }

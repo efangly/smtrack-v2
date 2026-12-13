@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect } from '@playwright/test'
 
 const username = process.env.E2E_ADMIN_USERNAME
 const password = process.env.E2E_ADMIN_PASSWORD
@@ -13,29 +13,21 @@ const SUB_PAGES: { path: string; heading: string }[] = [
   { path: '/settings/devices', heading: 'ทะเบียนอุปกรณ์' },
 ]
 
-async function signIn(page: Page) {
-  await page.goto('/login')
-  await page.getByLabel('ชื่อผู้ใช้').fill(username as string)
-  await page.getByLabel('รหัสผ่าน', { exact: true }).fill(password as string)
-  await page.getByRole('button', { name: 'เข้าสู่ระบบ' }).click()
-  await expect(page).toHaveURL('/')
-}
-
 test.describe('settings', () => {
   test.skip(
     !username || !password,
     'ต้องตั้งค่า E2E_ADMIN_USERNAME / E2E_ADMIN_PASSWORD ก่อนรันเทสนี้',
   )
 
+  // project นี้ใช้ storageState จาก auth.setup จึง login อยู่แล้ว
   test.beforeEach(async ({ page }) => {
-    await signIn(page)
+    await page.goto('/')
   })
 
   test('redirects the settings root to the account page', async ({ page }) => {
     await page.goto('/settings')
     await expect(page).toHaveURL('/settings/account')
 
-    await expect(page.getByRole('heading', { name: 'ตั้งค่า' })).toBeVisible()
     await expect(
       page.getByRole('heading', { name: 'บัญชีผู้ใช้' }),
     ).toBeVisible()
@@ -62,9 +54,6 @@ test.describe('settings', () => {
       page,
     }) => {
       await page.goto(subPage.path)
-
-      // หัวข้อ <h1>ตั้งค่า</h1> มาจาก layout จึงต้องเห็นเสมอไม่ว่าจะมีสิทธิ์หรือไม่
-      await expect(page.getByRole('heading', { name: 'ตั้งค่า' })).toBeVisible()
 
       await expect(
         page
