@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   Settings,
   ShieldCheck,
+  Snowflake,
   UploadCloud,
   UserCircle,
   Users,
@@ -45,7 +46,7 @@ const OVERVIEW_ITEM: NavItem = {
   icon: LayoutDashboard,
 }
 
-// เมนูของแต่ละระบบ — ระบบที่ยังไม่มีหน้า (mCOLD) ปล่อยว่างไว้
+// เมนูของแต่ละระบบ
 const PRODUCT_NAV_ITEMS: Record<ProductId, NavItem[]> = {
   smtrack: [
     { href: '/smtrack/devices', label: 'อุปกรณ์', icon: Cpu },
@@ -78,7 +79,7 @@ const PRODUCT_NAV_ITEMS: Record<ProductId, NavItem[]> = {
       can: canManageService,
     },
   ],
-  mcold: [],
+  mcold: [{ href: '/mcold/devices', label: 'อุปกรณ์ mCOLD', icon: Snowflake }],
 }
 
 /** กลุ่มเมนูหลัก: ภาพรวม แล้วตามด้วยหนึ่งกลุ่มต่อระบบที่เปิดใช้และมีหน้าแล้ว */

@@ -51,6 +51,14 @@ export function legacyDevicePath(sn: string): string {
   return `/legacy/devices/${encodeURIComponent(sn)}`
 }
 
+export function mcoldDevicePath(sn: string): string {
+  return `/mcold/devices/${encodeURIComponent(sn)}`
+}
+
+export function mcoldTripPath(sn: string, tripId: string): string {
+  return `${mcoldDevicePath(sn)}/trips/${encodeURIComponent(tripId)}`
+}
+
 export function smtrackDevicePath(staticName: string): string {
   return `/smtrack/devices/${encodeURIComponent(staticName)}`
 }

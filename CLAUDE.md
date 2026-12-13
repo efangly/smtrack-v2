@@ -171,6 +171,14 @@ npm test
 - การเขียนทุกอย่างปิดจนกว่าจะ cutover (`NEXT_PUBLIC_LEGACY_WRITES_ENABLED=true`) ฟังก์ชันเขียนใหม่ต้องเรียก `assertLegacyWritable()`
 - `/legacy/backup` export ได้เฉพาะเดือนที่จบแล้วและยังไม่มีไฟล์ (`exportBlocker`) — export ซ้ำจะเขียนทับ archive ด้วยข้อมูลที่อาจเหลือไม่ครบ
 
+### mCOLD (`/mcold/*`)
+
+- backend คือ `foam` (wiki `../docs/mcold/`) ไม่มี CORS จึงเรียกผ่าน proxy `src/app/api/mcold/[...path]/route.ts` → `MCOLD_API_BASE_URL` (env ฝั่ง server อ่านตอนรัน) proxy เปิดแค่ GET และ `/api/*` ไม่ผ่าน `src/proxy.ts`
+- `mcoldApiClient` ไม่แกะ envelope, field เป็น snake_case, list ใช้ `limit`/`offset` ไม่มี `total` (records/events เรียงเก่า → ใหม่ ต้องดึงให้ครบด้วย `getAllPages`)
+- เวลาเป็น UTC จริง ใช้ formatter ใน `@/lib/utils` ได้ (ต่างจาก legacy)
+- สถานะติดต่อใช้ `mcoldConnectivity(last_seen_at)` **ห้ามใช้ `online`**
+- SSE อ่านด้วย fetch stream (`useMcoldStream`) หนึ่ง connection ต่อแท็บ เปิดใน layout ของ `/mcold` เท่านั้น หน้าอื่นอ่านจาก React Query cache ที่ถูก patch
+
 ### สอง backend service — เลือก client ให้ถูก
 
 | Resource | Client | Base URL |

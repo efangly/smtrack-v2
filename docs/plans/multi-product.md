@@ -257,3 +257,13 @@ SQL ที่ Prisma สร้างไม่มี `LIMIT` จึงดึง l
 - `token` ของอุปกรณ์ยังถูกส่งมาถึงเบราว์เซอร์ (UI แค่ไม่เก็บไม่แสดง) ต้องตัดที่ server
 - dashboard ไม่แสดง token จึง **ยังไม่มีทางเอา token ไปใส่อุปกรณ์ที่สร้างใหม่** ต้องตัดสินใจว่าจะ provision ทางไหน
 - `POST /legacy/backup/exports/:month` กันเฉพาะตารางว่างสนิท เรียกตรง ๆ กับเดือนที่เหลือบางส่วนยังเขียนทับไฟล์เต็มได้
+
+### สถานะ Phase 8 (2026-12-13)
+
+ทำแล้ว: proxy `/api/mcold`, `/mcold/devices`, `/mcold/devices/:sn` (status, trips, events), กราฟ/ตาราง trip, SSE
+ตรวจกับ test (`/tlog`, อุปกรณ์ `TEST-MCOLD-002`, อ่านอย่างเดียว) และตรวจข้อมูลสด + reconnect กับ `foam` ในเครื่องด้วย status จำลอง
+ยังไม่ได้ตรวจ: `alarm` ผ่าน stream, อุปกรณ์จริง, บัญชีที่ไม่ใช่ SUPER
+ต่างจากแผน: trip อยู่ใต้ `/mcold/devices/:sn/trips/:tripId`; ระหว่าง trip แสดงค่าจาก `last_status` ไม่ได้สะสมจุดเป็นกราฟ
+env ตอนรัน: `MCOLD_API_BASE_URL` (test: `https://api.siamatic.work/tlog`)
+
+ปัญหาค้างทั้งหมดอยู่ที่ [`docs/issues/`](../issues/README.md)

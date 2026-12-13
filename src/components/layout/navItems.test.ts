@@ -14,8 +14,12 @@ describe('getNavGroups', () => {
     expect(items.map((item) => item.href)).toContain('/legacy/devices')
   })
 
-  it('omits products that are disabled or have no pages yet', () => {
-    expect(getNavGroups(['mcold']).map((g) => g.title)).toEqual(['เมนูหลัก'])
+  it('omits disabled products', () => {
+    expect(getNavGroups([]).map((g) => g.title)).toEqual(['เมนูหลัก'])
+    expect(getNavGroups(['mcold']).map((g) => g.title)).toEqual([
+      'เมนูหลัก',
+      'mCOLD',
+    ])
   })
 })
 
