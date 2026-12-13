@@ -183,3 +183,9 @@ wiki ที่ `v2/docs` ระบุ 3 product ที่ dashboard ต้อง
 - ก่อนล่ม `/log/devices` ใช้ 7–12 วินาทีแม้ `limit=1` สงสัย Redis
 - e2e `backup`, `dashboard`, `notifications` อ้างหัวข้อที่ไม่มีในหน้าแล้ว ส่วน `repairs`, `warranty` login ซ้ำทั้งที่ login อยู่แล้ว (ยังไม่ได้แก้)
 - `NEXT_PUBLIC_DEVICE_IMAGE_BASE_URL` ไม่ได้ตั้งใน `.env.local` รูปตำแหน่งติดตั้ง (`positionPic` เป็น object key) จึงน่าจะไม่ขึ้น
+
+### ตรวจ Phase 2 ต่อ (2026-12-13)
+
+ผ่าน: ตัวกรอง tenant/department (จำนวนตรงกับข้อมูล), กราฟ 1 วัน, ฟอร์มแก้/เพิ่ม (ดักคำสั่งเขียนไว้ ตรวจเฉพาะ path และ field ที่ส่ง), การแจ้งเตือน, ซ่อม, ประกัน, firmware, backup
+
+ยังไม่ได้ตรวจ: การเขียนจริงไปที่ server, 202 จากช่วงเก่า (เครื่องที่ลองไม่มีข้อมูลและ server ไม่ตอบ 202), แจ้งเตือนสดที่เข้ามาใหม่

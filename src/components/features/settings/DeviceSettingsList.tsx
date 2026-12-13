@@ -64,6 +64,8 @@ export function DeviceSettingsList() {
     <button
       type="button"
       className="btn btn-primary btn-sm"
+      // ฟอร์มถูก render เมื่อโหลดรายการสำเร็จเท่านั้น กดก่อนหน้านั้นจะไม่มีอะไรเกิดขึ้น
+      disabled={isLoading || isError}
       onClick={() => formDialogRef.current?.open()}
     >
       <Plus className="h-4 w-4" aria-hidden="true" />
