@@ -3,6 +3,7 @@ import {
   Bell,
   Building2,
   Cpu,
+  History,
   LayoutDashboard,
   Settings,
   ShieldCheck,
@@ -44,7 +45,7 @@ const OVERVIEW_ITEM: NavItem = {
   icon: LayoutDashboard,
 }
 
-// เมนูของแต่ละระบบ — ระบบที่ยังไม่มีหน้า (legacy, mCOLD) ปล่อยว่างไว้
+// เมนูของแต่ละระบบ — ระบบที่ยังไม่มีหน้า (mCOLD) ปล่อยว่างไว้
 const PRODUCT_NAV_ITEMS: Record<ProductId, NavItem[]> = {
   smtrack: [
     { href: '/smtrack/devices', label: 'อุปกรณ์', icon: Cpu },
@@ -62,7 +63,15 @@ const PRODUCT_NAV_ITEMS: Record<ProductId, NavItem[]> = {
       can: canManageService,
     },
   ],
-  legacy: [],
+  // ชื่อต้องไม่ซ้ำกับเมนูของ SMtrack
+  legacy: [
+    { href: '/legacy/devices', label: 'อุปกรณ์รุ่นเดิม', icon: Cpu },
+    {
+      href: '/legacy/notifications',
+      label: 'ประวัติแจ้งเตือนรุ่นเดิม',
+      icon: History,
+    },
+  ],
   mcold: [],
 }
 

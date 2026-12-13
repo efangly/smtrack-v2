@@ -160,6 +160,15 @@ npm test
 - หน้าของแต่ละระบบอยู่ใต้ `/<product>/...` และ component ใน `components/features/<product>/` — `/notifications`, `/repairs`, `/warranty` เป็นของ SMtrack แต่ยังอยู่ที่ root ส่วน `/devices/*` เดิม redirect ใน `next.config.ts`
 - เพิ่มหน้าให้ระบบใหม่: ใส่เมนูใน `PRODUCT_NAV_ITEMS` (`navItems.ts`) และให้ layout ของ route เรียก `notFound()` เมื่อระบบไม่ได้เปิด
 
+### legacy (`/legacy/*`)
+
+- API อยู่ที่ `src/lib/api/legacy/` ใช้ `legacyApiClient` (`NEXT_PUBLIC_LEGACY_API_BASE_URL`)
+- **เวลาจาก legacy เป็นเวลาไทยที่ติดป้าย `Z`** แสดงด้วย `formatLegacyDateTime` / `formatLegacyTick` และเทียบกับ "ตอนนี้" ผ่าน `legacyInstant` เท่านั้น ห้ามใช้ formatter ใน `@/lib/utils`
+- `GET /device` ส่ง `token` ของอุปกรณ์มาด้วย — Zod schema ตัดทิ้ง อย่าเพิ่ม field นี้
+- ห้ามเรียก `GET /device/:sn` และ `GET /templog/:sn` (คืน log ทั้งหมดของเครื่อง) หน้ารายละเอียดใช้ `getLegacyDevice()` ที่ค้นด้วย `filter=sn`
+- ไม่มี SSE จึง refetch ตามรอบ (`useLegacyQueries`), รายการแจ้งเตือนแบ่งหน้าฝั่ง client
+- `hospital`/`ward` ใช้ id เดียวกับ tenant/department ของ auth
+
 ### สอง backend service — เลือก client ให้ถูก
 
 | Resource | Client | Base URL |

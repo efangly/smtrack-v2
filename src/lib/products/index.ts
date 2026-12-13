@@ -43,6 +43,14 @@ export const ENABLED_PRODUCTS = parseEnabledProducts(
   process.env.NEXT_PUBLIC_ENABLED_PRODUCTS,
 )
 
+export function isProductEnabled(product: ProductId): boolean {
+  return ENABLED_PRODUCTS.includes(product)
+}
+
+export function legacyDevicePath(sn: string): string {
+  return `/legacy/devices/${encodeURIComponent(sn)}`
+}
+
 export function smtrackDevicePath(staticName: string): string {
   return `/smtrack/devices/${encodeURIComponent(staticName)}`
 }

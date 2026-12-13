@@ -8,10 +8,14 @@ describe('getNavGroups', () => {
     ])
   })
 
+  it('adds the legacy pages with labels of their own', () => {
+    const items = getNavGroups(['smtrack', 'legacy']).flatMap((g) => g.items)
+    expect(new Set(items.map((item) => item.label)).size).toBe(items.length)
+    expect(items.map((item) => item.href)).toContain('/legacy/devices')
+  })
+
   it('omits products that are disabled or have no pages yet', () => {
-    expect(getNavGroups(['legacy', 'mcold']).map((g) => g.title)).toEqual([
-      'เมนูหลัก',
-    ])
+    expect(getNavGroups(['mcold']).map((g) => g.title)).toEqual(['เมนูหลัก'])
   })
 })
 

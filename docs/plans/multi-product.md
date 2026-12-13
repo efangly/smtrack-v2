@@ -234,3 +234,14 @@ e2e `settings`, `sidebar`: แก้ spec ที่ login ซ้ำและอ�
 - ข้อมูลบน test: id hospital/ward ตรงกับ tenant/department ครบ 474 เครื่อง แต่มี 2 เครื่องที่วอร์ดอยู่คนละ tenant กับโรงพยาบาลของเครื่อง
 
 ค้าง: `GET /legacy/device` ยังส่ง `token` ของอุปกรณ์ให้ทุกคนที่เห็นเครื่องนั้น, `docker compose up` ทั้งชุดพังเพราะ image MinIO ดึงจาก Docker Hub ไม่ได้
+
+### สถานะ Phase 6 (2026-12-13)
+
+ทำแล้ว: `/legacy/devices`, `/legacy/devices/:sn`, `/legacy/notifications`, กราฟ + ตาราง, formatter เวลาแยก, env `NEXT_PUBLIC_LEGACY_API_BASE_URL`
+ตรวจกับ `legacy_backend` ในเครื่อง (Docker + ข้อมูลจำลอง) — **ยังไม่ได้ตรวจกับข้อมูลจริงบน test**
+
+**ต้อง deploy `legacy_backend` ก่อนเปิดใช้:** `GET /legacy/device` เดิมใช้ `log: { take: 1 }` แบบ nested
+SQL ที่ Prisma สร้างไม่มี `LIMIT` จึงดึง log ปกติทั้งหมดของทุกเครื่องในหน้ามาตัดในหน่วยความจำ
+บน test ได้ 502/503 หลังเรียก endpoint นี้ น่าจะเป็นสาเหตุเดียวกัน (ยังไม่ได้ดู log ของ pod)
+แก้แล้วใน `legacy_backend` (ถามทีละเครื่องด้วย `findFirst`) — ยังไม่ commit / deploy
+วัดในเครื่อง 50 เครื่อง 800,000 แถว: หน่วยความจำสูงสุด ~862 → ~229 MiB, 3.2 → 0.37 วินาที, response เหมือนเดิม

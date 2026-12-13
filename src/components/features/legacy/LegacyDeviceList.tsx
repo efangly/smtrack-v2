@@ -1,0 +1,171 @@
+'use client'
+
+import Link from 'next/link'
+import { useEffect, useState } from 'react'
+import { Search } from 'lucide-react'
+
+import { Pagination } from '@/components/ui/Pagination'
+import { SearchableSelect } from '@/components/ui/SearchableSelect'
+import { useCurrentUser } from '@/hooks/useCurrentUser'
+import { useLegacyDevices } from '@/hooks/useLegacyQueries'
+import { usePaginationParams } from '@/hooks/usePaginationParams'
+import { sortedDepartments, useTenants } from '@/hooks/useTenants'
+import { formatLegacyDateTime } from '@/lib/api/legacy/time'
+import { tenantLabel } from '@/lib/api/tenants'
+import { legacyDevicePath } from '@/lib/products'
+
+import { LegacyOnlineBadge, LegacyTemperature } from './LegacyReading'
+
+const ALL = 'all'
+
+export function LegacyDeviceList() {
+  const { page, limit, setPage, setLimit } = usePaginationParams()
+  const [keyword, setKeyword] = useState('')
+  const [filter, setFilter] = useState('')
+  const [tenantId, setTenantId] = useState(ALL)
+  const [departmentId, setDepartmentId] = useState(ALL)
+
+  useEffect(() => {
+    const next = keyword.trim()
+    if (next === filter) return
+    const timer = setTimeout(() => {
+      setFilter(next)
+      setPage(1)
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [keyword, filter, setPage])
+
+  // hospital/ward ของ legacy ใช้ id เดียวกับ tenant/department ของ auth
+  const ward =
+    departmentId !== ALL
+      ? departmentId
+      : tenantId !== ALL
+        ? tenantId
+        : undefined
+  const { data, isLoading, isError } = useLegacyDevices({
+    filter: filter || undefined,
+    ward,
+    page,
+    perpage: limit,
+  })
+
+  const { tenants, tenantById } = useTenants()
+  const { data: me } = useCurrentUser()
+  const tenant = tenantById.get(tenantId)
+  const tenantWord = tenantLabel(tenant ?? me?.tenant, 'tenant')
+  const departmentWord = tenantLabel(tenant ?? me?.tenant, 'department')
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="input input-sm input-bordered flex w-full items-center gap-2 sm:max-w-xs">
+          <Search className="h-4 w-4 opacity-50" aria-hidden="true" />
+          <input
+            type="search"
+            className="grow"
+            placeholder="ค้นหา serial / ชื่ออุปกรณ์"
+            aria-label="ค้นหาอุปกรณ์"
+            value={keyword}
+            onChange={(event) => setKeyword(event.target.value)}
+          />
+        </label>
+        <SearchableSelect
+          className="w-full sm:w-56"
+          ariaLabel={`กรองตาม${tenantWord}`}
+          options={[
+            { value: ALL, label: 'ALL' },
+            ...tenants.map((item) => ({ value: item.id, label: item.name })),
+          ]}
+          value={tenantId}
+          onChange={(value) => {
+            setTenantId(value)
+            setDepartmentId(ALL)
+            setPage(1)
+          }}
+        />
+        <SearchableSelect
+          className="w-full sm:w-48"
+          ariaLabel={`กรองตาม${departmentWord}`}
+          options={[
+            { value: ALL, label: 'ALL' },
+            ...sortedDepartments(tenant).map((item) => ({
+              value: item.id,
+              label: item.name,
+            })),
+          ]}
+          value={departmentId}
+          disabled={tenantId === ALL}
+          onChange={(value) => {
+            setDepartmentId(value)
+            setPage(1)
+          }}
+        />
+      </div>
+
+      {isLoading ? (
+        <span className="loading loading-spinner loading-md" />
+      ) : isError || !data ? (
+        <p className="text-error">ไม่สามารถโหลดรายการอุปกรณ์ได้</p>
+      ) : data.devices.length === 0 ? (
+        <p className="py-6 text-center text-base-content/60">ไม่พบอุปกรณ์</p>
+      ) : (
+        <div className="scrollbar-slim overflow-x-auto">
+          <table className="table table-zebra">
+            <thead>
+              <tr>
+                <th>Serial</th>
+                <th>ชื่ออุปกรณ์</th>
+                <th>{departmentWord}</th>
+                <th>{tenantWord}</th>
+                <th>อุณหภูมิ</th>
+                <th>ประตู</th>
+                <th>ปลั๊ก</th>
+                <th>ข้อมูลล่าสุด</th>
+                <th>สถานะ</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.devices.map((device) => {
+                const log = device.log[0]
+                return (
+                  <tr key={device.id} className="hover:bg-primary/5">
+                    <td className="whitespace-nowrap">
+                      <Link
+                        href={legacyDevicePath(device.sn)}
+                        className="link link-primary font-mono"
+                      >
+                        {device.sn}
+                      </Link>
+                    </td>
+                    <td className="font-medium">{device.name}</td>
+                    <td>{device.wardName ?? '-'}</td>
+                    <td>{device.hospitalName ?? '-'}</td>
+                    <td className="whitespace-nowrap">
+                      <LegacyTemperature device={device} />
+                    </td>
+                    <td>{log ? (log.door ? 'เปิด' : 'ปิด') : '—'}</td>
+                    <td>{log ? (log.plugin ? 'เสียบ' : 'ถอด') : '—'}</td>
+                    <td className="whitespace-nowrap">
+                      {log ? formatLegacyDateTime(log.createdAt) : '—'}
+                    </td>
+                    <td>
+                      <LegacyOnlineBadge online={device.online} />
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <Pagination
+        page={page}
+        limit={limit}
+        totalItems={data?.total ?? 0}
+        onPageChange={setPage}
+        onLimitChange={setLimit}
+      />
+    </div>
+  )
+}
