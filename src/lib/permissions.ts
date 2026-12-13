@@ -37,17 +37,17 @@ export function canManageUsers(user: PermissionSubject): boolean {
 }
 
 /** วอร์ด/department */
-export function canManageWards(user: PermissionSubject): boolean {
+export function canManageDepartments(user: PermissionSubject): boolean {
   return hasTier(user, ['SUPER', 'SERVICE'])
 }
 
 /** โรงพยาบาล/tenant */
-export function canManageHospitals(user: PermissionSubject): boolean {
+export function canManageTenants(user: PermissionSubject): boolean {
   return hasTier(user, ['SUPER', 'SERVICE'])
 }
 
 /** ลบ tenant เป็นสิทธิ์ของ SUPER เท่านั้น (แคบกว่าการแก้ไข) */
-export function canDeleteHospital(user: PermissionSubject): boolean {
+export function canDeleteTenant(user: PermissionSubject): boolean {
   return hasTier(user, ['SUPER'])
 }
 

@@ -189,3 +189,14 @@ wiki ที่ `v2/docs` ระบุ 3 product ที่ dashboard ต้อง
 ผ่าน: ตัวกรอง tenant/department (จำนวนตรงกับข้อมูล), กราฟ 1 วัน, ฟอร์มแก้/เพิ่ม (ดักคำสั่งเขียนไว้ ตรวจเฉพาะ path และ field ที่ส่ง), การแจ้งเตือน, ซ่อม, ประกัน, firmware, backup
 
 ยังไม่ได้ตรวจ: การเขียนจริงไปที่ server, 202 จากช่วงเก่า (เครื่องที่ลองไม่มีข้อมูลและ server ไม่ตอบ 202), แจ้งเตือนสดที่เข้ามาใหม่
+
+### Phase 3a: tenant / department (2026-12-13)
+
+`/settings/hospitals` → `/settings/tenants` (path เดิม redirect), ใช้ `/auth/tenant` และ `/auth/department`
+คำเตือนก่อน cutover เปิดด้วย `NEXT_PUBLIC_AUTH_SYNC_ACTIVE=true`
+
+ตรวจกับข้อมูลจริง: รายการ 265 แห่ง, แผนที่, ฟอร์มแก้/เพิ่ม (ดักคำสั่งเขียนไว้ ยังไม่เคยเขียนจริง)
+
+ยังไม่ทำ: แก้ `labels` ของ tenant, restore, ตั้ง `hidden`
+
+**3b ที่ค้าง:** ผู้ใช้ (`UserList`, `UserFormDialog` ยังเรียก `/ward` และ `/user` แบบเก่า จึงใช้กับ auth v2 ไม่ได้), บัญชีของฉัน, `SidebarBrand`, เปลี่ยนรหัสผ่าน

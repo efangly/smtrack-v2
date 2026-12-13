@@ -34,7 +34,13 @@ export const ConfirmDialog = forwardRef<
   if (!hydrated) return null
 
   return createPortal(
-    <dialog ref={dialogRef} className="modal">
+    <dialog
+      ref={dialogRef}
+      className="modal"
+      // portal ยังส่ง event ขึ้นตามต้นไม้ component — กันปุ่ม method="dialog"
+      // ไป submit ฟอร์มที่ครอบกล่องนี้อยู่
+      onSubmit={(event) => event.stopPropagation()}
+    >
       <div className="modal-box">
         <h3 className="text-lg font-bold">{title}</h3>
         <p className="py-4">{description}</p>

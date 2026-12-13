@@ -16,7 +16,7 @@ import {
 
 import {
   canManageDevices,
-  canManageHospitals,
+  canManageTenants,
   canManageService,
   canManageUsers,
   type PermissionSubject,
@@ -63,10 +63,10 @@ export const SETTINGS_ITEM: NavItem = {
       can: canManageUsers,
     },
     {
-      href: '/settings/hospitals',
+      href: '/settings/tenants',
       label: 'โรงพยาบาล',
       icon: Building2,
-      can: canManageHospitals,
+      can: canManageTenants,
     },
     {
       href: '/settings/devices',

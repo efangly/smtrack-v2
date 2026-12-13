@@ -158,18 +158,19 @@ npm test
 | Resource | Client | Base URL |
 | --- | --- | --- |
 | อุปกรณ์, โพรบ, ซ่อม, config, telemetry, กราฟ, การแจ้งเตือน, backup, เฟิร์มแวร์ | `apiClient` | `NEXT_PUBLIC_API_BASE_URL` |
-| login/refresh, ผู้ใช้, วอร์ด, โรงพยาบาล, reset password, health | `authApiClient` | `NEXT_PUBLIC_AUTH_API_BASE_URL` |
+| login/refresh, ผู้ใช้, tenant, department, reset password, health | `authApiClient` | `NEXT_PUBLIC_AUTH_API_BASE_URL` |
 
 - ทั้งสองตัวสร้างจาก `createApiClient` ใน `src/lib/apiClient.ts` แต่ **เฉพาะ `authApiClient` เท่านั้นที่มี 401 auto-refresh**
 - interceptor `toApiError` ถูกลงทะเบียนก่อน interceptor refresh ดังนั้น refresh handler จะได้ `ApiError` ไม่ใช่ `AxiosError` — `ApiError` จึงพก `config` ติดไปด้วยเพื่อให้ retry request เดิมได้ อย่าถอด field นี้ออก
 - envelope ของสอง service ไม่เหมือนกัน: log service ส่ง `statusCode` มาด้วย ส่วน auth service มีแค่ `{ message, success, data }` — `toApiError` จึง fallback ไปใช้ HTTP status
-- endpoint ที่ผลลัพธ์เป็น **string ไม่ใช่ entity**: `DELETE /ward/:id` และ `PATCH /reset/:id`
-- `POST /user` รับ **JSON เท่านั้น** (handler ไม่อ่าน FormFile) ส่วน `PUT /user/:id`, `POST /register`, `POST|PUT /hospital` รับไฟล์ผ่าน form field ชื่อ `image` — ใช้ `toFormData`/`hasFile` จาก `src/lib/api/formData.ts` เลือกโหมดให้อัตโนมัติ
+- endpoint ที่ผลลัพธ์เป็น **string ไม่ใช่ entity**: `PATCH /reset/:username`
+- `POST /user` รับ **JSON เท่านั้น** (handler ไม่อ่าน FormFile) ส่วน `PUT /user/:id`, `POST /register`, `POST|PUT /tenant` รับไฟล์ผ่าน form field ชื่อ `image` — ใช้ `toFormData`/`hasFile` จาก `src/lib/api/formData.ts` เลือกโหมดให้อัตโนมัติ
 
 ### เมนูตั้งค่า (`/settings/*`)
 
-- โครง: `/settings` redirect ไป `/settings/account` แล้วมี `notifications` (ตั้งค่าเสียงแจ้งเตือน), `users`, `hospitals`, `devices`, `firmware`, `backup` เป็น sub-route
-- ไม่มีเมนู/route แยกสำหรับ "วอร์ด" อีกต่อไป — จัดการวอร์ดของแต่ละโรงพยาบาลผ่าน section ในโมดัลแก้ไขโรงพยาบาล (`HospitalWardsSection`, เปิดจาก `HospitalFormDialog` ที่ `/settings/hospitals`) แทน
+- โครง: `/settings` redirect ไป `/settings/account` แล้วมี `notifications` (ตั้งค่าเสียงแจ้งเตือน), `users`, `tenants`, `devices`, `firmware`, `backup` เป็น sub-route
+- ไม่มีเมนู/route แยกสำหรับ department — จัดการผ่าน section ในโมดัลแก้ไข tenant (`TenantDepartmentsSection`) ที่ `/settings/tenants` (`/settings/hospitals` เป็น redirect) หน้ารายการใช้คำว่า "โรงพยาบาล" ส่วนคำเรียก department ใช้ `tenantLabel()`
+- dialog ที่ portal ออกจากในฟอร์มต้องมี `onSubmit={(e) => e.stopPropagation()}` เพราะ React ส่ง event ขึ้นตามต้นไม้ component ไม่ใช่ DOM
 - `<h1>ตั้งค่า</h1>` อยู่ที่ `src/app/(main)/settings/layout.tsx` **ที่เดียว** — หน้าย่อยใส่ได้แค่หัวข้อระดับการ์ด
 - เมนูย่อยประกาศใน `NavItem.children` (`src/components/layout/navItems.ts`) พร้อม `can` predicate ส่วน `SidebarNav` เป็นตัวกรองตาม role (ต้องผ่าน `useHydrated()` ก่อน ไม่งั้น hydration ไม่ตรง)
 - `src/proxy.ts` เช็คแค่ว่ามี token cookie **ไม่ได้เช็ค role** — หน้าที่จำกัดสิทธิ์ต้องครอบด้วย `SettingsGuard` (รับ prop เป็น key ไม่ใช่ function เพราะ page เป็น Server Component ส่ง function ข้าม boundary ไม่ได้)

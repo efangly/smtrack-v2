@@ -12,8 +12,7 @@ import {
   createCoordinates,
 } from '@vnedyalk0v/react19-simple-maps'
 
-import type { Hospital } from '@/lib/api/hospitals'
-import { HOS_TYPE_LABELS } from '@/lib/api/hospitals'
+import { tenantKindLabel, tenantLabel, type Tenant } from '@/lib/api/tenants'
 import {
   districtDisplayName,
   districtKey,
@@ -29,7 +28,7 @@ import {
   provinceDisplayName,
   provinceKey,
 } from '@/lib/geo/provinceLookup'
-import type { HospitalDeviceStats } from '@/hooks/useHospitalDeviceStats'
+import type { TenantDeviceStats } from '@/hooks/useTenantDeviceStats'
 
 const THAILAND_CENTER = createCoordinates(101, 13.2)
 const DEFAULT_ZOOM = 1
@@ -54,9 +53,9 @@ type MapView =
   | { level: 'province'; key: string; from: 'country' | 'metro' }
   | { level: 'district'; key: string; provinceKey: string }
 
-type AreaStats = HospitalDeviceStats & {
+type AreaStats = TenantDeviceStats & {
   displayName: string
-  hospitalCount: number
+  tenantCount: number
 }
 
 function ratioColor(online: number, total: number): string {
@@ -65,14 +64,14 @@ function ratioColor(online: number, total: number): string {
   return `color-mix(in oklch, var(--color-success) ${Math.round(ratio * 100)}%, var(--color-error))`
 }
 
-export function HospitalMap({
-  hospitals,
-  statsByHospitalId,
-  onEditHospital,
+export function TenantMap({
+  tenants,
+  statsByTenantId,
+  onEditTenant,
 }: {
-  hospitals: Hospital[]
-  statsByHospitalId: Map<string, HospitalDeviceStats>
-  onEditHospital?: (hospital: Hospital) => void
+  tenants: Tenant[]
+  statsByTenantId: Map<string, TenantDeviceStats>
+  onEditTenant?: (tenant: Tenant) => void
 }) {
   const [provinceFeatures, setProvinceFeatures] = useState<
     Feature<Geometry>[] | null
@@ -87,9 +86,7 @@ export function HospitalMap({
   // ใช้ค่าจาก event จริง (onMove/onMoveEnd) ไม่ใช่แค่ค่าที่เราสั่งซูมไป เพราะผู้ใช้ pinch/scroll ต่อได้เอง
   const [liveZoom, setLiveZoom] = useState(DEFAULT_ZOOM)
   const [prevZoom, setPrevZoom] = useState(DEFAULT_ZOOM)
-  const [selectedHospital, setSelectedHospital] = useState<Hospital | null>(
-    null,
-  )
+  const [selectedTenant, setSelectedTenant] = useState<Tenant | null>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -107,9 +104,9 @@ export function HospitalMap({
   }, [])
 
   useEffect(() => {
-    if (selectedHospital) dialogRef.current?.showModal()
+    if (selectedTenant) dialogRef.current?.showModal()
     else dialogRef.current?.close()
-  }, [selectedHospital])
+  }, [selectedTenant])
 
   // โหลดขอบเขตเขต/อำเภอ (~14.5KB) แบบขี้เกียจ — เฉพาะตอนผู้ใช้ซูมเข้ากลุ่ม กทม./ปริมณฑล
   // ครั้งแรกเท่านั้น ไม่ต้องโหลดถ้าไม่เคยเข้าโซนนี้เลย โหลดไม่สำเร็จก็ fallback ไปแสดงจังหวัด
@@ -133,21 +130,20 @@ export function HospitalMap({
 
   // จับคู่ รพ. แต่ละแห่งเข้ากับจังหวัดด้วย point-in-polygon (ไม่มีฟิลด์จังหวัดเก็บจริง) —
   // รพ. ที่พิกัดว่าง/parse ไม่ได้/ไม่ตกในจังหวัดไหนเลย จะถูกข้ามจากแผนที่ (นับจำนวนไว้แสดง note)
-  const { hospitalsWithLocation, skippedCount } = useMemo(() => {
-    if (!provinceFeatures)
-      return { hospitalsWithLocation: [], skippedCount: 0 }
+  const { tenantsWithLocation, skippedCount } = useMemo(() => {
+    if (!provinceFeatures) return { tenantsWithLocation: [], skippedCount: 0 }
 
     let skipped = 0
     const located: {
-      hospital: Hospital
+      tenant: Tenant
       coordinates: [number, number]
       province: Feature<Geometry>
     }[] = []
 
-    for (const hospital of hospitals) {
+    for (const tenant of tenants) {
       const coordinates = parseLatLng(
-        hospital.hosLatitude,
-        hospital.hosLongitude,
+        tenant.latitude ?? null,
+        tenant.longitude ?? null,
       )
       const province =
         coordinates && findProvinceForPoint(provinceFeatures, coordinates)
@@ -155,17 +151,17 @@ export function HospitalMap({
         skipped += 1
         continue
       }
-      located.push({ hospital, coordinates, province })
+      located.push({ tenant, coordinates, province })
     }
 
-    return { hospitalsWithLocation: located, skippedCount: skipped }
-  }, [hospitals, provinceFeatures])
+    return { tenantsWithLocation: located, skippedCount: skipped }
+  }, [tenants, provinceFeatures])
 
   const provinceStats = useMemo(() => {
     const stats = new Map<string, AreaStats>()
-    for (const { hospital, province } of hospitalsWithLocation) {
+    for (const { tenant, province } of tenantsWithLocation) {
       const key = provinceKey(province)
-      const hospitalStats = statsByHospitalId.get(hospital.id) ?? {
+      const tenantStats = statsByTenantId.get(tenant.id) ?? {
         online: 0,
         offline: 0,
         total: 0,
@@ -174,24 +170,24 @@ export function HospitalMap({
         online: 0,
         offline: 0,
         total: 0,
-        hospitalCount: 0,
+        tenantCount: 0,
         displayName: provinceDisplayName(province),
       }
       stats.set(key, {
-        online: existing.online + hospitalStats.online,
-        offline: existing.offline + hospitalStats.offline,
-        total: existing.total + hospitalStats.total,
-        hospitalCount: existing.hospitalCount + 1,
+        online: existing.online + tenantStats.online,
+        offline: existing.offline + tenantStats.offline,
+        total: existing.total + tenantStats.total,
+        tenantCount: existing.tenantCount + 1,
         displayName: existing.displayName,
       })
     }
     return stats
-  }, [hospitalsWithLocation, statsByHospitalId])
+  }, [tenantsWithLocation, statsByTenantId])
 
   const selectedProvince = view.level === 'province' ? view.key : null
 
-  const selectedProvinceHospitals = selectedProvince
-    ? hospitalsWithLocation.filter(
+  const selectedProvinceTenants = selectedProvince
+    ? tenantsWithLocation.filter(
         ({ province }) => provinceKey(province) === selectedProvince,
       )
     : []
@@ -223,12 +219,12 @@ export function HospitalMap({
   const districtStats = useMemo(() => {
     const stats = new Map<string, AreaStats>()
     if (!activeDistrictFeatures || !districtProvinceKeyActive) return stats
-    for (const { hospital, coordinates, province } of hospitalsWithLocation) {
+    for (const { tenant, coordinates, province } of tenantsWithLocation) {
       if (provinceKey(province) !== districtProvinceKeyActive) continue
       const district = findProvinceForPoint(activeDistrictFeatures, coordinates)
       if (!district) continue
       const key = districtKey(district)
-      const hospitalStats = statsByHospitalId.get(hospital.id) ?? {
+      const tenantStats = statsByTenantId.get(tenant.id) ?? {
         online: 0,
         offline: 0,
         total: 0,
@@ -237,14 +233,14 @@ export function HospitalMap({
         online: 0,
         offline: 0,
         total: 0,
-        hospitalCount: 0,
+        tenantCount: 0,
         displayName: districtDisplayName(district),
       }
       stats.set(key, {
-        online: existing.online + hospitalStats.online,
-        offline: existing.offline + hospitalStats.offline,
-        total: existing.total + hospitalStats.total,
-        hospitalCount: existing.hospitalCount + 1,
+        online: existing.online + tenantStats.online,
+        offline: existing.offline + tenantStats.offline,
+        total: existing.total + tenantStats.total,
+        tenantCount: existing.tenantCount + 1,
         displayName: existing.displayName,
       })
     }
@@ -252,24 +248,24 @@ export function HospitalMap({
   }, [
     activeDistrictFeatures,
     districtProvinceKeyActive,
-    hospitalsWithLocation,
-    statsByHospitalId,
+    tenantsWithLocation,
+    statsByTenantId,
   ])
 
   const selectedDistrict = view.level === 'district' ? view.key : null
 
-  const selectedDistrictHospitals = useMemo(() => {
+  const selectedDistrictTenants = useMemo(() => {
     if (view.level !== 'district' || !activeDistrictFeatures) return []
     const feature = activeDistrictFeatures.find(
       (district) => districtKey(district) === view.key,
     )
     if (!feature) return []
-    return hospitalsWithLocation.filter(
+    return tenantsWithLocation.filter(
       ({ coordinates, province }) =>
         provinceKey(province) === view.provinceKey &&
         pointInGeometry(coordinates, feature.geometry),
     )
-  }, [view, activeDistrictFeatures, hospitalsWithLocation])
+  }, [view, activeDistrictFeatures, tenantsWithLocation])
 
   const selectedAreaName =
     view.level === 'province'
@@ -278,11 +274,11 @@ export function HospitalMap({
         ? (districtStats.get(view.key)?.displayName ?? view.key)
         : null
 
-  const selectedAreaHospitals =
+  const selectedAreaTenants =
     view.level === 'province'
-      ? selectedProvinceHospitals
+      ? selectedProvinceTenants
       : view.level === 'district'
-        ? selectedDistrictHospitals
+        ? selectedDistrictTenants
         : null
 
   const fitOpts = {
@@ -392,9 +388,7 @@ export function HospitalMap({
   )
 
   if (loadError) {
-    return (
-      <p className="text-error">ไม่สามารถโหลดข้อมูลแผนที่ประเทศไทยได้</p>
-    )
+    return <p className="text-error">ไม่สามารถโหลดข้อมูลแผนที่ประเทศไทยได้</p>
   }
 
   if (!geography) {
@@ -471,7 +465,9 @@ export function HospitalMap({
                   }
                   return (
                     <Geography
-                      key={(geo as { rsmKey?: string }).rsmKey ?? `${key}-${index}`}
+                      key={
+                        (geo as { rsmKey?: string }).rsmKey ?? `${key}-${index}`
+                      }
                       geography={geo}
                       onClick={() =>
                         isDistrictMode
@@ -490,7 +486,7 @@ export function HospitalMap({
                       <title>
                         {displayName}
                         {stats
-                          ? ` — ${stats.hospitalCount} รพ. · ออนไลน์ ${stats.online}/${stats.total}`
+                          ? ` — ${stats.tenantCount} รพ. · ออนไลน์ ${stats.online}/${stats.total}`
                           : ' — ไม่มีโรงพยาบาลที่ปักหมุด'}
                       </title>
                     </Geography>
@@ -499,8 +495,8 @@ export function HospitalMap({
               }
             </Geographies>
 
-            {hospitalsWithLocation.map(({ hospital, coordinates, province }) => {
-              const stats = statsByHospitalId.get(hospital.id) ?? {
+            {tenantsWithLocation.map(({ tenant, coordinates, province }) => {
+              const stats = statsByTenantId.get(tenant.id) ?? {
                 online: 0,
                 offline: 0,
                 total: 0,
@@ -512,12 +508,12 @@ export function HospitalMap({
               const showLabel = view.level !== 'country' || !isMetro
               return (
                 <Marker
-                  key={hospital.id}
+                  key={tenant.id}
                   coordinates={createCoordinates(
                     coordinates[0],
                     coordinates[1],
                   )}
-                  onClick={() => setSelectedHospital(hospital)}
+                  onClick={() => setSelectedTenant(tenant)}
                 >
                   {/* Marker ของ library นี้แค่ translate ไม่หัก scale(k) ของ ZoomableGroup ให้ —
                       ต้องหาร liveZoom เองทุกค่าที่เป็นขนาด ไม่งั้นบวมตาม zoom (ยิ่งเข้าเขตเล็กๆ ที่
@@ -537,16 +533,17 @@ export function HospitalMap({
                         fontSize: (view.level !== 'country' ? 9 : 5) / liveZoom,
                         fill: 'var(--color-base-content)',
                         stroke: 'var(--color-base-100)',
-                        strokeWidth: (view.level !== 'country' ? 3 : 2) / liveZoom,
+                        strokeWidth:
+                          (view.level !== 'country' ? 3 : 2) / liveZoom,
                         paintOrder: 'stroke',
                         pointerEvents: 'none',
                       }}
                     >
-                      {hospital.hosName}
+                      {tenant.name}
                     </text>
                   )}
                   <title>
-                    {hospital.hosName} — ออนไลน์ {stats.online}/{stats.total}
+                    {tenant.name} — ออนไลน์ {stats.online}/{stats.total}
                   </title>
                 </Marker>
               )
@@ -556,38 +553,38 @@ export function HospitalMap({
       </div>
 
       <p className="text-xs text-base-content/50">
-        แสดง {hospitalsWithLocation.length} จาก {hospitals.length}{' '}
-        โรงพยาบาลบนแผนที่
+        แสดง {tenantsWithLocation.length} จาก {tenants.length} โรงพยาบาลบนแผนที่
         {skippedCount > 0 &&
           ` (ข้าม ${skippedCount} แห่งที่ยังไม่มีพิกัด หรือพิกัดไม่ตรงกับจังหวัดในระบบ)`}
       </p>
 
-      {selectedAreaHospitals && (
+      {selectedAreaTenants && (
         <div className="rounded-box border border-base-300 p-3">
           <h4 className="mb-2 font-semibold">โรงพยาบาลใน{selectedAreaName}</h4>
-          {selectedAreaHospitals.length === 0 ? (
+          {selectedAreaTenants.length === 0 ? (
             <p className="text-sm text-base-content/60">
-              ไม่มีโรงพยาบาลที่ปักหมุดใน{selectedDistrict ? 'เขต/อำเภอ' : 'จังหวัด'}นี้
+              ไม่มีโรงพยาบาลที่ปักหมุดใน
+              {selectedDistrict ? 'เขต/อำเภอ' : 'จังหวัด'}นี้
             </p>
           ) : (
             <ul className="scrollbar-slim flex max-h-48 flex-col divide-y divide-base-300 overflow-y-auto">
-              {selectedAreaHospitals.map(({ hospital }) => {
-                const stats = statsByHospitalId.get(hospital.id) ?? {
+              {selectedAreaTenants.map(({ tenant }) => {
+                const stats = statsByTenantId.get(tenant.id) ?? {
                   online: 0,
                   offline: 0,
                   total: 0,
                 }
                 return (
                   <li
-                    key={hospital.id}
+                    key={tenant.id}
                     className="flex items-center justify-between gap-3 py-2"
                   >
                     <button
                       type="button"
                       className="link-hover link text-left text-sm font-medium"
-                      onClick={() => setSelectedHospital(hospital)}
+                      onClick={() => setSelectedTenant(tenant)}
                     >
-                      {hospital.hosName}
+                      {tenant.name}
                     </button>
                     <span className="text-xs text-base-content/60">
                       ออนไลน์ {stats.online}/{stats.total}
@@ -603,15 +600,13 @@ export function HospitalMap({
       <dialog
         ref={dialogRef}
         className="modal"
-        onClose={() => setSelectedHospital(null)}
+        onClose={() => setSelectedTenant(null)}
       >
         <div className="modal-box">
-          {selectedHospital && (
+          {selectedTenant && (
             <>
               <div className="flex items-start justify-between gap-2">
-                <h3 className="text-lg font-bold">
-                  {selectedHospital.hosName}
-                </h3>
+                <h3 className="text-lg font-bold">{selectedTenant.name}</h3>
                 <button
                   type="button"
                   className="btn btn-ghost btn-xs"
@@ -622,33 +617,33 @@ export function HospitalMap({
                 </button>
               </div>
               <p className="mt-1 text-sm text-base-content/70">
-                {HOS_TYPE_LABELS[selectedHospital.hosType]}
-                {selectedHospital.hosAddress
-                  ? ` · ${selectedHospital.hosAddress}`
-                  : ''}
+                {tenantKindLabel(selectedTenant.kind)}
+                {selectedTenant.address ? ` · ${selectedTenant.address}` : ''}
               </p>
               <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
                 <div className="rounded-box bg-base-200 p-2">
-                  <div className="text-base-content/60">จำนวนวอร์ด</div>
+                  <div className="text-base-content/60">
+                    จำนวน{tenantLabel(selectedTenant, 'department')}
+                  </div>
                   <div className="font-semibold">
-                    {selectedHospital.ward?.length ?? 0}
+                    {selectedTenant.departments?.length ?? 0}
                   </div>
                 </div>
                 <div className="rounded-box bg-base-200 p-2">
                   <div className="text-base-content/60">อุปกรณ์ออนไลน์</div>
                   <div className="font-semibold">
-                    {statsByHospitalId.get(selectedHospital.id)?.online ?? 0}/
-                    {statsByHospitalId.get(selectedHospital.id)?.total ?? 0}
+                    {statsByTenantId.get(selectedTenant.id)?.online ?? 0}/
+                    {statsByTenantId.get(selectedTenant.id)?.total ?? 0}
                   </div>
                 </div>
               </div>
-              {onEditHospital && (
+              {onEditTenant && (
                 <div className="modal-action">
                   <button
                     type="button"
                     className="btn btn-primary btn-sm"
                     onClick={() => {
-                      onEditHospital(selectedHospital)
+                      onEditTenant(selectedTenant)
                       dialogRef.current?.close()
                     }}
                   >

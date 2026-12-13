@@ -5,10 +5,10 @@ import type { ReactNode } from 'react'
 import { useHydrated } from '@/hooks/useHydrated'
 import {
   canManageDevices,
-  canManageHospitals,
+  canManageTenants,
   canManageService,
   canManageUsers,
-  canManageWards,
+  canManageDepartments,
   type PermissionSubject,
 } from '@/lib/permissions'
 import { useAuthStore } from '@/store/useAuthStore'
@@ -17,8 +17,8 @@ import { useAuthStore } from '@/store/useAuthStore'
 // ซึ่งส่ง function ข้ามไปยัง Client Component ไม่ได้
 const CHECKS: Record<string, (user: PermissionSubject) => boolean> = {
   users: canManageUsers,
-  wards: canManageWards,
-  hospitals: canManageHospitals,
+  departments: canManageDepartments,
+  tenants: canManageTenants,
   devices: canManageDevices,
   repairs: canManageService,
   warranty: canManageService,

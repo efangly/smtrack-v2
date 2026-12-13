@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 
 import * as devicesApi from '@/lib/api/devices'
 
-import { useHospitalDeviceStats } from './useHospitalDeviceStats'
+import { useTenantDeviceStats } from './useTenantDeviceStats'
 
 jest.mock('@/lib/api/devices')
 
@@ -37,9 +37,7 @@ function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   })
-  return (
-    <QueryClientProvider client={client}>{children}</QueryClientProvider>
-  )
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>
 }
 
 beforeEach(() => {
@@ -47,17 +45,17 @@ beforeEach(() => {
   jest.mocked(devicesApi.getDevices).mockResolvedValue(devices)
 })
 
-describe('useHospitalDeviceStats', () => {
+describe('useTenantDeviceStats', () => {
   it('รวมจำนวนอุปกรณ์ online/offline ต่อ tenant และข้ามเครื่องที่ยังไม่มี tenant', async () => {
-    const { result } = renderHook(() => useHospitalDeviceStats(), { wrapper })
+    const { result } = renderHook(() => useTenantDeviceStats(), { wrapper })
 
     await waitFor(() => expect(result.current.isLoading).toBe(false))
 
-    expect(result.current.statsByHospitalId.get('h-1')).toEqual({
+    expect(result.current.statsByTenantId.get('h-1')).toEqual({
       online: 2,
       offline: 1,
       total: 3,
     })
-    expect(result.current.statsByHospitalId.size).toBe(1)
+    expect(result.current.statsByTenantId.size).toBe(1)
   })
 })

@@ -4,89 +4,80 @@ import { forwardRef, useImperativeHandle, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 
 import {
-  HOS_TYPE_LABELS,
-  HOS_TYPE_OPTIONS,
-  type Hospital,
-  type HospitalInput,
-} from '@/lib/api/hospitals'
+  TENANT_KIND_LABELS,
+  type Tenant,
+  type TenantInput,
+} from '@/lib/api/tenants'
 
-import { HospitalWardsSection } from './HospitalWardsSection'
+import { TenantDepartmentsSection } from './TenantDepartmentsSection'
 
-export interface HospitalFormDialogHandle {
-  open: (hospital?: Hospital) => void
+export interface TenantFormDialogHandle {
+  open: (tenant?: Tenant) => void
 }
 
-type HospitalFormValues = Omit<HospitalInput, 'image'> & { image?: FileList }
+type TenantFormValues = Omit<TenantInput, 'image'> & { image?: FileList }
 
 // ฟิลด์ข้อความล้วนที่ไม่มี logic พิเศษ — ไล่ render จาก array แบบเดียวกับ DeviceConfigPanel
 const TEXT_FIELDS: {
-  key: keyof HospitalFormValues
+  key: Exclude<keyof TenantFormValues, 'image'>
   label: string
 }[] = [
-  { key: 'hosAddress', label: 'ที่อยู่' },
-  { key: 'hosTel', label: 'เบอร์โทรโรงพยาบาล' },
-  { key: 'userContact', label: 'ชื่อผู้ติดต่อ' },
-  { key: 'userTel', label: 'เบอร์ผู้ติดต่อ' },
-  { key: 'hosLatitude', label: 'ละติจูด' },
-  { key: 'hosLongitude', label: 'ลองจิจูด' },
+  { key: 'address', label: 'ที่อยู่' },
+  { key: 'tel', label: 'เบอร์โทรโรงพยาบาล' },
+  { key: 'contactName', label: 'ชื่อผู้ติดต่อ' },
+  { key: 'contactTel', label: 'เบอร์ผู้ติดต่อ' },
+  { key: 'latitude', label: 'ละติจูด' },
+  { key: 'longitude', label: 'ลองจิจูด' },
 ]
 
-export const HospitalFormDialog = forwardRef<
-  HospitalFormDialogHandle,
+export const TenantFormDialog = forwardRef<
+  TenantFormDialogHandle,
   {
-    onSubmit: (id: string | null, dto: HospitalInput) => void
+    onSubmit: (id: string | null, dto: TenantInput) => void
     isSubmitting?: boolean
   }
->(function HospitalFormDialog({ onSubmit, isSubmitting }, ref) {
+>(function TenantFormDialog({ onSubmit, isSubmitting }, ref) {
   const dialogRef = useRef<HTMLDialogElement>(null)
-  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editing, setEditing] = useState<Tenant | null>(null)
+  const editingId = editing?.id ?? null
 
   const {
     register,
     handleSubmit,
     reset,
     formState: { errors },
-  } = useForm<HospitalFormValues>({ defaultValues: {} })
+  } = useForm<TenantFormValues>({ defaultValues: {} })
 
   useImperativeHandle(ref, () => ({
-    open: (hospital) => {
-      setEditingId(hospital?.id ?? null)
-      reset(
-        hospital
-          ? {
-              hosName: hospital.hosName,
-              hosSeq: hospital.hosSeq,
-              hosAddress: hospital.hosAddress ?? undefined,
-              hosTel: hospital.hosTel ?? undefined,
-              userContact: hospital.userContact ?? undefined,
-              userTel: hospital.userTel ?? undefined,
-              hosLatitude: hospital.hosLatitude ?? undefined,
-              hosLongitude: hospital.hosLongitude ?? undefined,
-              hosType: hospital.hosType,
-            }
-          : {
-              // react-hook-form's reset() falls back to the *current* field
-              // value when a key is `undefined` — must pass '' to actually
-              // clear an uncontrolled input, not undefined.
-              hosName: '',
-              hosSeq: 0,
-              hosAddress: '',
-              hosTel: '',
-              userContact: '',
-              userTel: '',
-              hosLatitude: '',
-              hosLongitude: '',
-              hosType: 'HOSPITAL',
-            },
-      )
+    open: (tenant) => {
+      setEditing(tenant ?? null)
+      // reset() ของ react-hook-form คงค่าเดิมไว้ถ้าเป็น undefined จึงต้องส่ง '' เพื่อล้าง
+      reset({
+        name: tenant?.name ?? '',
+        kind: tenant?.kind ?? 'HOSPITAL',
+        address: tenant?.address ?? '',
+        tel: tenant?.tel ?? '',
+        contactName: tenant?.contactName ?? '',
+        contactTel: tenant?.contactTel ?? '',
+        latitude: tenant?.latitude ?? '',
+        longitude: tenant?.longitude ?? '',
+      })
       dialogRef.current?.showModal()
     },
   }))
 
   const submit = handleSubmit((values) => {
-    const { image, ...rest } = values
+    const { image, contactTel, kind, ...rest } = values
     const file = image?.[0]
-    onSubmit(editingId, { ...rest, ...(file ? { image: file } : {}) })
+    const dto: TenantInput = {
+      ...rest,
+      // backend ไม่รับ contactTel ว่าง (ขั้นต่ำ 9 ตัว)
+      ...(contactTel ? { contactTel } : {}),
+      // เปลี่ยน kind กระทบ role ของผู้ใช้ใน tenant จึงส่งเฉพาะเมื่อเปลี่ยนจริง
+      ...(kind !== editing?.kind ? { kind } : {}),
+      ...(file ? { image: file } : {}),
+    }
+    onSubmit(editingId, dto)
     dialogRef.current?.close()
   })
 
@@ -104,7 +95,8 @@ export const HospitalFormDialog = forwardRef<
               </label>
               <input
                 className="input input-sm input-bordered w-full"
-                {...register('hosName', {
+                aria-label="ชื่อโรงพยาบาล"
+                {...register('name', {
                   required: 'กรุณากรอกชื่อโรงพยาบาล',
                   maxLength: {
                     value: 150,
@@ -113,7 +105,7 @@ export const HospitalFormDialog = forwardRef<
                 })}
               />
               <span className="mt-1 text-xs text-error empty:hidden">
-                {errors.hosName?.message}
+                {errors.name?.message}
               </span>
             </div>
 
@@ -121,11 +113,12 @@ export const HospitalFormDialog = forwardRef<
               <label className="label-text mb-1 block text-xs">ประเภท</label>
               <select
                 className="select select-sm select-bordered w-full"
-                {...register('hosType')}
+                aria-label="ประเภท"
+                {...register('kind')}
               >
-                {HOS_TYPE_OPTIONS.map((option) => (
-                  <option key={option} value={option}>
-                    {HOS_TYPE_LABELS[option]}
+                {Object.entries(TENANT_KIND_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
                   </option>
                 ))}
               </select>
@@ -138,19 +131,24 @@ export const HospitalFormDialog = forwardRef<
                 </label>
                 <input
                   className="input input-sm input-bordered w-full"
-                  {...register(field.key)}
+                  aria-label={field.label}
+                  {...register(
+                    field.key,
+                    field.key === 'contactTel'
+                      ? {
+                          validate: (value) =>
+                            !value ||
+                            (value.length >= 9 && value.length <= 20) ||
+                            'ต้องยาว 9–20 ตัวอักษร',
+                        }
+                      : undefined,
+                  )}
                 />
+                <span className="mt-1 text-xs text-error empty:hidden">
+                  {errors[field.key]?.message}
+                </span>
               </div>
             ))}
-
-            <div className="form-control">
-              <label className="label-text mb-1 block text-xs">ลำดับ</label>
-              <input
-                type="number"
-                className="input input-sm input-bordered w-full"
-                {...register('hosSeq', { valueAsNumber: true })}
-              />
-            </div>
 
             <div className="form-control">
               <label className="label-text mb-1 block text-xs">
@@ -165,7 +163,7 @@ export const HospitalFormDialog = forwardRef<
             </div>
           </div>
 
-          {editingId && <HospitalWardsSection hospitalId={editingId} />}
+          {editingId && <TenantDepartmentsSection tenantId={editingId} />}
 
           <div className="modal-action">
             <button

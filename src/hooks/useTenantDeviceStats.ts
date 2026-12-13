@@ -4,18 +4,17 @@ import { useMemo } from 'react'
 
 import { useDevices } from '@/hooks/useDevices'
 
-export type HospitalDeviceStats = {
+export type TenantDeviceStats = {
   online: number
   offline: number
   total: number
 }
 
-// id ของโรงพยาบาลเดิมกับ tenant ใน auth v2 ตรงกัน จึงนับจาก `device.tenantId` ได้ตรง ๆ
-export function useHospitalDeviceStats() {
+export function useTenantDeviceStats() {
   const { data: devices, isLoading } = useDevices()
 
-  const statsByHospitalId = useMemo(() => {
-    const stats = new Map<string, HospitalDeviceStats>()
+  const statsByTenantId = useMemo(() => {
+    const stats = new Map<string, TenantDeviceStats>()
 
     for (const device of devices ?? []) {
       if (!device.tenantId) continue
@@ -33,5 +32,5 @@ export function useHospitalDeviceStats() {
     return stats
   }, [devices])
 
-  return { statsByHospitalId, isLoading }
+  return { statsByTenantId, isLoading }
 }

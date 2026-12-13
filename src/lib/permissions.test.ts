@@ -1,10 +1,10 @@
 import {
-  canDeleteHospital,
+  canDeleteTenant,
   canManageDevices,
-  canManageHospitals,
+  canManageTenants,
   canManageService,
   canManageUsers,
-  canManageWards,
+  canManageDepartments,
   isPendingApproval,
   type PermissionSubject,
 } from './permissions'
@@ -32,9 +32,9 @@ const EXPECTED: [string, (user: PermissionSubject) => boolean, string[]][] = [
     canManageUsers,
     ['SUPER', 'SERVICE', 'ADMIN', 'LAB_MANAGER'],
   ],
-  ['canManageWards', canManageWards, ['SUPER', 'SERVICE']],
-  ['canManageHospitals', canManageHospitals, ['SUPER', 'SERVICE']],
-  ['canDeleteHospital', canDeleteHospital, ['SUPER']],
+  ['canManageDepartments', canManageDepartments, ['SUPER', 'SERVICE']],
+  ['canManageTenants', canManageTenants, ['SUPER', 'SERVICE']],
+  ['canDeleteTenant', canDeleteTenant, ['SUPER']],
 ]
 
 describe('permissions', () => {
