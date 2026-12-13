@@ -3,7 +3,7 @@
 - **repo:** dashboard
 - **ความสำคัญ:** ต่ำ — แต่จะเจอตอน deploy
 - **หลักฐาน:** ยืนยันจาก `.gitignore`
-- **สถานะ:** เปิด
+- **สถานะ:** บางส่วน — commit `.env.example` และเพิ่ม build arg `NEXT_PUBLIC_DEVICE_IMAGE_BASE_URL` แล้ว **เหลือค่า URL จริงของ bucket รูป**
 
 ## ปัญหา
 

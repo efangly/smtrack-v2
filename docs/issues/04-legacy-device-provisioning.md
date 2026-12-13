@@ -3,7 +3,7 @@
 - **repo:** dashboard, legacy_backend
 - **ความสำคัญ:** กลาง — ต้องตัดสินใจก่อน cutover
 - **หลักฐาน:** จากการออกแบบ Phase 7 ตามแผน (ซ่อน `token`)
-- **สถานะ:** เปิด
+- **สถานะ:** เปิด — มี `GET /legacy/device/:sn/token` (SUPER, SERVICE) แล้ว (`7e62f76`, ยังไม่ deploy) รอถามทีมติดตั้งว่าต้องมีปุ่มใน dashboard ไหม
 
 ## ปัญหา
 

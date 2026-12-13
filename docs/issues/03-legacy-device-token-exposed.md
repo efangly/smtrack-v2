@@ -3,7 +3,7 @@
 - **repo:** legacy_backend
 - **ความสำคัญ:** สูง — ความลับของอุปกรณ์รั่ว
 - **หลักฐาน:** ยืนยันจากโค้ดและ response จริง
-- **สถานะ:** เปิด
+- **สถานะ:** แก้ในโค้ดแล้ว (`7e62f76`, `modernize`) **รอ deploy** — token คืนเฉพาะ `GET /legacy/device/:sn/token` (SUPER, SERVICE)
 
 ## ปัญหา
 
