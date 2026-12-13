@@ -3,12 +3,17 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import * as devicesApi from '@/lib/api/devices'
-import * as hospitalsApi from '@/lib/api/hospitals'
+import * as meApi from '@/lib/api/me'
+import * as tenantsApi from '@/lib/api/tenants'
 
 import { DeviceList } from './DeviceList'
 
 jest.mock('@/lib/api/devices')
-jest.mock('@/lib/api/hospitals')
+jest.mock('@/lib/api/me')
+jest.mock('@/lib/api/tenants', () => ({
+  ...jest.requireActual('@/lib/api/tenants'),
+  getTenants: jest.fn(),
+}))
 
 let currentSearch = ''
 const replace = jest.fn((url: string) => {
@@ -55,86 +60,85 @@ const baseDevice = {
   updateAt: '2026-07-01T00:00:00Z',
 }
 
-// อุปกรณ์เก่าเก็บชื่อวอร์ดเป็น free text ส่วนอุปกรณ์ที่ migrate มาใหม่กลับเก็บ
-// wardId ลงในฟิลด์เดียวกันแทน — ทั้งสองแบบต้องกรองด้วยโรงพยาบาล/วอร์ดเดียวกันได้
 const devices: devicesApi.Device[] = [
   {
     ...baseDevice,
-    id: 'd-legacy',
-    name: 'legacy-device',
-    staticName: 'legacy-static',
-    ward: 'ICU',
+    id: 'd-icu',
+    name: 'icu-device',
+    tenantId: 'h-1',
+    departmentId: 'w-1',
   },
   {
     ...baseDevice,
-    id: 'd-migrated',
-    name: 'migrated-device',
-    staticName: 'migrated-static',
-    ward: 'w-1',
+    id: 'd-opd',
+    name: 'opd-device',
+    // tenantId ยังไม่ backfill — ต้องหา tenant จาก department
+    tenantId: null,
+    departmentId: 'w-2',
+  },
+  {
+    ...baseDevice,
+    id: 'd-other',
+    name: 'other-device',
+    tenantId: 'h-2',
+    departmentId: 'w-3',
   },
 ]
 
-const hospitals: hospitalsApi.Hospital[] = [
+const tenants: tenantsApi.Tenant[] = [
   {
     id: 'h-1',
-    hosName: 'รพ.ทดสอบ',
-    hosSeq: 1,
-    hosAddress: null,
-    hosTel: null,
-    userContact: null,
-    userTel: null,
-    hosLatitude: null,
-    hosLongitude: null,
-    hosPic: null,
-    hosType: 'HOSPITAL',
-    createAt: '2026-07-01T00:00:00Z',
-    updateAt: '2026-07-01T00:00:00Z',
-    ward: [
-      { id: 'w-1', wardName: 'ICU', wardSeq: 1, hosId: 'h-1' },
-      { id: 'w-2', wardName: 'OPD', wardSeq: 2, hosId: 'h-1' },
+    seq: 1,
+    name: 'รพ.ทดสอบ',
+    kind: 'HOSPITAL',
+    pic: null,
+    departments: [
+      { id: 'w-2', seq: 2, tenantId: 'h-1', name: 'OPD' },
+      { id: 'w-1', seq: 1, tenantId: 'h-1', name: 'ICU' },
     ],
   },
+  { id: 'h-2', seq: 2, name: 'รพ.อื่น', kind: 'HOSPITAL', pic: null },
 ]
 
 beforeEach(() => {
   jest.clearAllMocks()
   currentSearch = ''
   jest.mocked(devicesApi.getDevices).mockResolvedValue(devices)
-  jest.mocked(hospitalsApi.getHospitals).mockResolvedValue(hospitals)
+  jest.mocked(tenantsApi.getTenants).mockResolvedValue(tenants)
+  jest.mocked(meApi.getMe).mockResolvedValue(undefined as never)
 })
 
-describe('DeviceList ward filter', () => {
-  it('shows devices whose ward is stored as a name and as a migrated wardId', async () => {
+describe('DeviceList tenant/department filter', () => {
+  it('filters by tenant, selecting its first department by seq', async () => {
     const user = userEvent.setup()
     renderWithClient(<DeviceList />)
-
-    await screen.findByText('legacy-device')
-    expect(screen.getByText('migrated-device')).toBeInTheDocument()
+    await screen.findByText('icu-device')
 
     await pickOption(user, 'กรองตามโรงพยาบาล', 'รพ.ทดสอบ')
+    expect(screen.getByText('icu-device')).toBeInTheDocument()
+    expect(screen.queryByText('opd-device')).not.toBeInTheDocument()
 
-    expect(screen.getByText('legacy-device')).toBeInTheDocument()
-    expect(screen.getByText('migrated-device')).toBeInTheDocument()
-  })
-})
-
-describe('DeviceList ward query string sync', () => {
-  it('reflects the ward filter into the URL without touching page/limit', async () => {
-    const user = userEvent.setup()
-    renderWithClient(<DeviceList />)
-    await screen.findByText('legacy-device')
-
-    // เลือกโรงพยาบาล -> auto-select ward แรก -> ส่ง ward เดียวลง query
-    await pickOption(user, 'กรองตามโรงพยาบาล', 'รพ.ทดสอบ')
-    expect(replace).toHaveBeenLastCalledWith('/?ward=w-1', { scroll: false })
-
-    // เลือก ward กลับเป็น ALL -> ส่งทุกวอร์ดของโรงพยาบาลนั้นเป็น query ซ้ำ key เดียวกัน
     await pickOption(user, 'กรองตามวอร์ด', 'ALL')
-    expect(replace).toHaveBeenLastCalledWith('/?ward=w-1&ward=w-2', {
+    expect(screen.getByText('opd-device')).toBeInTheDocument()
+    expect(screen.queryByText('other-device')).not.toBeInTheDocument()
+  })
+
+  it('reflects the department filter into the URL', async () => {
+    const user = userEvent.setup()
+    renderWithClient(<DeviceList />)
+    await screen.findByText('icu-device')
+
+    await pickOption(user, 'กรองตามโรงพยาบาล', 'รพ.ทดสอบ')
+    expect(replace).toHaveBeenLastCalledWith('/?departmentId=w-1', {
       scroll: false,
     })
 
-    // เลือกโรงพยาบาลกลับเป็น ALL -> ไม่ส่ง ward เลย
+    await pickOption(user, 'กรองตามวอร์ด', 'ALL')
+    expect(replace).toHaveBeenLastCalledWith(
+      '/?departmentId=w-1&departmentId=w-2',
+      { scroll: false },
+    )
+
     await pickOption(user, 'กรองตามโรงพยาบาล', 'ALL')
     expect(replace).toHaveBeenLastCalledWith('/', { scroll: false })
   })

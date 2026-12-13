@@ -7,9 +7,10 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Pagination } from '@/components/ui/Pagination'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
 import { useDevices } from '@/hooks/useDevices'
-import { useHospitals } from '@/hooks/useHospitals'
+import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { usePaginationParams } from '@/hooks/usePaginationParams'
-import { matchesWard } from '@/lib/wardMatch'
+import { sortedDepartments, useTenants } from '@/hooks/useTenants'
+import { tenantLabel } from '@/lib/api/tenants'
 
 import { DeviceCard } from './DeviceCard'
 import { DeviceRow } from './DeviceRow'
@@ -40,74 +41,64 @@ export function DeviceList() {
     isLoading,
     isError,
   } = useDevices({ search: debouncedKeyword || undefined })
-  const { data: hospitals } = useHospitals()
+  const { tenants, tenantById, departmentById } = useTenants()
+  const { data: me } = useCurrentUser()
   const [status, setStatus] = useState<StatusFilter>('all')
-  const [hospitalId, setHospitalId] = useState(ALL)
-  const [wardId, setWardId] = useState(ALL)
+  const [tenantId, setTenantId] = useState(ALL)
+  const [departmentId, setDepartmentId] = useState(ALL)
   const [view, setView] = useState<ViewMode>('list')
   const { page, limit, setPage, setLimit } = usePaginationParams()
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
 
-  const selectedHospital = hospitals?.find(
-    (hospital) => hospital.id === hospitalId,
+  const selectedTenant = tenantById.get(tenantId)
+  const departmentOptions = useMemo(
+    () => sortedDepartments(selectedTenant),
+    [selectedTenant],
   )
-  const wardOptions = [...(selectedHospital?.ward ?? [])].sort(
-    (a, b) => a.wardSeq - b.wardSeq,
-  )
+  // ยังไม่เลือก tenant ให้ใช้คำเรียกของ tenant ตัวเอง
+  const labelSource = selectedTenant ?? me?.tenant
+  const tenantWord = tenantLabel(labelSource, 'tenant')
+  const departmentWord = tenantLabel(labelSource, 'department')
 
-  const hospitalSelectOptions = useMemo(
+  const tenantSelectOptions = useMemo(
     () => [
       { value: ALL, label: 'ALL' },
-      ...(hospitals?.map((hospital) => ({
-        value: hospital.id,
-        label: hospital.hosName,
-      })) ?? []),
+      ...tenants.map((tenant) => ({ value: tenant.id, label: tenant.name })),
     ],
-    [hospitals],
+    [tenants],
   )
-  const wardSelectOptions = useMemo(
+  const departmentSelectOptions = useMemo(
     () => [
       { value: ALL, label: 'ALL' },
-      ...wardOptions.map((ward) => ({
-        value: ward.id,
-        label: ward.wardName,
+      ...departmentOptions.map((department) => ({
+        value: department.id,
+        label: department.name,
       })),
     ],
-    // wardOptions ถูกสร้างใหม่ทุก render — อิง selectedHospital แทนเพื่อกัน identity เปลี่ยนรัว
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [selectedHospital],
+    [departmentOptions],
   )
 
-  function handleHospitalChange(nextHospitalId: string) {
-    setHospitalId(nextHospitalId)
-    const nextHospital = hospitals?.find(
-      (hospital) => hospital.id === nextHospitalId,
-    )
-    const firstWard = [...(nextHospital?.ward ?? [])].sort(
-      (a, b) => a.wardSeq - b.wardSeq,
-    )[0]
-    setWardId(firstWard?.id ?? ALL)
+  function handleTenantChange(nextTenantId: string) {
+    setTenantId(nextTenantId)
+    const first = sortedDepartments(tenantById.get(nextTenantId))[0]
+    setDepartmentId(first?.id ?? ALL)
   }
 
   // keyword ถูกส่งเป็น ?search= ไปกรองที่ backend แล้ว (ดู useDevices ด้านบน) — เหลือแค่
-  // status/ward ที่ยังต้อง filter ฝั่ง client เพราะ backend ยังไม่รองรับ
+  // status/tenant/department ที่ filter ฝั่ง client
   const filtered = devices
     ? devices.filter((device) => {
         if (status === 'online' && !device.online) return false
         if (status === 'offline' && device.online) return false
 
-        if (hospitalId !== ALL) {
-          if (wardId !== ALL) {
-            const selectedWard = wardOptions.find((ward) => ward.id === wardId)
-            if (!selectedWard || !matchesWard(device.ward, selectedWard))
-              return false
-          } else if (
-            !wardOptions.some((ward) => matchesWard(device.ward, ward))
-          ) {
-            return false
-          }
+        if (departmentId !== ALL) return device.departmentId === departmentId
+        if (tenantId !== ALL) {
+          const owner =
+            device.tenantId ??
+            departmentById.get(device.departmentId)?.tenantId
+          return owner === tenantId
         }
 
         return true
@@ -118,20 +109,22 @@ export function DeviceList() {
   useEffect(() => {
     if (page !== 1) setPage(1)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedKeyword, status, hospitalId, wardId])
+  }, [debouncedKeyword, status, tenantId, departmentId])
 
-  // sync ward filter ขึ้น URL (ไม่แตะ page/limit ที่ sync ผ่าน usePaginationParams
-  // อยู่แล้ว): ไม่เลือกโรงพยาบาล = ไม่ส่ง ward, เลือกโรงพยาบาลแต่ ward เป็น ALL =
-  // ส่งทุกวอร์ดของโรงพยาบาลนั้นเป็น query ซ้ำ key เดียวกัน, เลือก ward เจาะจง = ส่งค่าเดียว
+  // sync ตัวกรอง department ขึ้น URL (ไม่แตะ page/limit ที่ sync ผ่าน usePaginationParams
+  // อยู่แล้ว): ไม่เลือก tenant = ไม่ส่ง, เลือก tenant แต่ department เป็น ALL =
+  // ส่งทุก department ของ tenant นั้นเป็น query ซ้ำ key เดียวกัน, เลือกเจาะจง = ส่งค่าเดียว
   useEffect(() => {
     const params = new URLSearchParams(searchParams)
-    params.delete('ward')
+    params.delete('departmentId')
 
-    if (hospitalId !== ALL) {
-      if (wardId === ALL) {
-        wardOptions.forEach((ward) => params.append('ward', ward.id))
+    if (tenantId !== ALL) {
+      if (departmentId === ALL) {
+        departmentOptions.forEach((department) =>
+          params.append('departmentId', department.id),
+        )
       } else {
-        params.set('ward', wardId)
+        params.set('departmentId', departmentId)
       }
     }
 
@@ -141,7 +134,7 @@ export function DeviceList() {
     router.replace(query ? `${pathname}?${query}` : pathname, {
       scroll: false,
     })
-  }, [hospitalId, wardId, wardOptions, router, pathname, searchParams])
+  }, [tenantId, departmentId, departmentOptions, router, pathname, searchParams])
 
   const totalItems = filtered.length
   const paged = filtered.slice((page - 1) * limit, (page - 1) * limit + limit)
@@ -184,19 +177,19 @@ export function DeviceList() {
 
         <SearchableSelect
           className="w-full sm:w-56"
-          ariaLabel="กรองตามโรงพยาบาล"
-          options={hospitalSelectOptions}
-          value={hospitalId}
-          onChange={handleHospitalChange}
+          ariaLabel={`กรองตาม${tenantWord}`}
+          options={tenantSelectOptions}
+          value={tenantId}
+          onChange={handleTenantChange}
         />
 
         <SearchableSelect
           className="w-full sm:w-48"
-          ariaLabel="กรองตามวอร์ด"
-          options={wardSelectOptions}
-          value={wardId}
-          disabled={hospitalId === ALL}
-          onChange={setWardId}
+          ariaLabel={`กรองตาม${departmentWord}`}
+          options={departmentSelectOptions}
+          value={departmentId}
+          disabled={tenantId === ALL}
+          onChange={setDepartmentId}
         />
 
         <div role="group" aria-label="กรองตามสถานะ" className="join self-start">

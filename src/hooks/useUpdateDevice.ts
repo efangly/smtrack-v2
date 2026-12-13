@@ -13,8 +13,13 @@ import { ApiError } from '@/lib/apiClient'
 export function useUpdateDevice(serial?: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, dto }: { id: string; dto: UpdateDeviceInput }) =>
-      updateDevice(id, dto),
+    mutationFn: ({
+      serial: target,
+      dto,
+    }: {
+      serial: string
+      dto: UpdateDeviceInput
+    }) => updateDevice(target, dto),
     onSuccess: () => {
       toast.success('บันทึกข้อมูลอุปกรณ์สำเร็จ')
       queryClient.invalidateQueries({ queryKey: ['devices'] })

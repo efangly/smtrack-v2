@@ -2,10 +2,9 @@ import { z } from 'zod'
 
 import { authApiClient } from '@/lib/apiClient'
 import { toFormData } from '@/lib/api/formData'
+import { LabelsSchema } from '@/lib/api/tenants'
 
 // เฉพาะ field ของ `GET /auth/user/:id` (auth v2) ที่หน้าบัญชีและ sidebar ใช้
-const LabelsSchema = z.record(z.string(), z.record(z.string(), z.string()))
-
 export const MeSchema = z.object({
   id: z.string(),
   username: z.string(),

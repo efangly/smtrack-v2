@@ -20,7 +20,9 @@ export type Hardware = z.infer<typeof HardwareSchema>
 export const DeviceSchema = z.object({
   id: z.string(),
   serial: z.string().nullable(),
-  ward: z.string(),
+  // null = ยังไม่ backfill (เห็นเฉพาะ SUPER/SERVICE)
+  tenantId: z.string().nullable(),
+  departmentId: z.string(),
   staticName: z.string(),
   name: z.string().nullable(),
   status: z.boolean(),
@@ -39,8 +41,9 @@ export type Device = z.infer<typeof DeviceSchema>
 
 export const CreateDeviceSchema = z.object({
   serial: z.string().min(1),
-  ward: z.string().min(1),
-  staticName: z.string().min(1).optional(),
+  tenantId: z.string().min(1),
+  departmentId: z.string().min(1),
+  staticName: z.string().min(1),
   name: z.string().optional(),
   status: z.boolean(),
   seq: z.number().int(),
@@ -54,7 +57,10 @@ export const CreateDeviceSchema = z.object({
 export type CreateDeviceInput = z.infer<typeof CreateDeviceSchema> & {
   positionPic?: File
 }
-export type UpdateDeviceInput = Partial<z.infer<typeof CreateDeviceSchema>> & {
+// `serial` แก้ผ่าน update ไม่ได้ (backend เมิน) ต้องใช้ swap
+export type UpdateDeviceInput = Partial<
+  Omit<z.infer<typeof CreateDeviceSchema>, 'serial'>
+> & {
   positionPic?: File
 }
 
@@ -133,12 +139,13 @@ export async function createDevice(dto: CreateDeviceInput): Promise<Device> {
   return DeviceSchema.parse(data)
 }
 
+// path ของ update คือ serial ของกล่อง ไม่ใช่ `Device.id`
 export async function updateDevice(
-  id: string,
+  serial: string,
   dto: UpdateDeviceInput,
 ): Promise<Device> {
   const { data } = await apiClient.put(
-    `/devices/${encodeURIComponent(id)}`,
+    `/devices/${encodeURIComponent(serial)}`,
     toFormData(dto),
   )
   return DeviceSchema.parse(data)

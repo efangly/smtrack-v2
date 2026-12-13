@@ -165,3 +165,21 @@ wiki ที่ `v2/docs` ระบุ 3 product ที่ dashboard ต้อง
 - `/legacy` ใช้ได้แล้วและรับ token v2: `/legacy/device` คืน `{ total, devices }`, `/legacy/device/devices/list`, `/legacy/templog/dashboard/count`, `/legacy/backup/months` ตอบ 200
 - **`POST /auth/logout` ตอบ 500** และ refresh token เดิมยังใช้ได้หลัง logout (ฝั่ง server)
 - ยังไม่ได้ตรวจ: บัญชี ADMIN / USER, ใช้งานต่อเนื่องเกิน 15 นาที, e2e `settings` / `devices` (รอ Phase 2–3)
+
+### พักงาน 2026-12-11 (Phase 2) — DB และ cache ของ test server ล่ม
+
+**โค้ด Phase 2 เขียนแล้ว ยังไม่ commit** (typecheck ผ่าน, lint เหลือ warning เดิม 1, jest 140/140)
+
+- `Device` ใช้ `tenantId` / `departmentId`, เพิ่ม `tenants.ts` + `useTenants`, ลบ `wardMatch`
+- ฟอร์มอุปกรณ์: เลือก tenant/department, เพิ่มช่อง `staticName`, แก้ให้ update ส่ง serial (เดิมส่ง id)
+- SUPER/SERVICE ดึง `unread-count` ใหม่แทนค่าจาก SSE
+- ไม่ได้ทำ `departments.ts` เพราะ `GET /auth/tenant` ส่ง departments มาแล้ว (ค่อยเพิ่มใน Phase 3)
+
+**ตรวจกับข้อมูลจริงแล้ว:** รายการ 225/225 และการ์ดรายละเอียดแสดงชื่อ วอร์ด/โรงพยาบาล ถูกต้อง
+
+**ยังไม่ได้ตรวจ (ทำเมื่อ server กลับมา):** ตัวกรอง tenant/department ในเบราว์เซอร์, ฟอร์มอุปกรณ์, กราฟ (รวม 202), แจ้งเตือนสด, ซ่อม, ประกัน, firmware, backup, สร้าง/แก้อุปกรณ์ทดสอบ
+
+**ข้อสังเกต**
+- ก่อนล่ม `/log/devices` ใช้ 7–12 วินาทีแม้ `limit=1` สงสัย Redis
+- e2e `backup`, `dashboard`, `notifications` อ้างหัวข้อที่ไม่มีในหน้าแล้ว ส่วน `repairs`, `warranty` login ซ้ำทั้งที่ login อยู่แล้ว (ยังไม่ได้แก้)
+- `NEXT_PUBLIC_DEVICE_IMAGE_BASE_URL` ไม่ได้ตั้งใน `.env.local` รูปตำแหน่งติดตั้ง (`positionPic` เป็น object key) จึงน่าจะไม่ขึ้น

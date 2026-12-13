@@ -9,6 +9,7 @@ import { Pagination } from '@/components/ui/Pagination'
 import { useCreateDevice } from '@/hooks/useCreateDevice'
 import { useDevices } from '@/hooks/useDevices'
 import { usePaginationParams } from '@/hooks/usePaginationParams'
+import { useTenants } from '@/hooks/useTenants'
 import { useUpdateDevice } from '@/hooks/useUpdateDevice'
 import { canManageDevices } from '@/lib/permissions'
 import { useAuthStore } from '@/store/useAuthStore'
@@ -25,6 +26,7 @@ export function DeviceSettingsList() {
   const canManage = hydrated && canManageDevices(user)
 
   const { data: devices, isLoading, isError } = useDevices()
+  const { departmentById } = useTenants()
   const createDevice = useCreateDevice()
   const updateDevice = useUpdateDevice()
 
@@ -38,11 +40,16 @@ export function DeviceSettingsList() {
     if (!needle) return devices
 
     return devices.filter((device) =>
-      [device.serial, device.staticName, device.name, device.ward]
+      [
+        device.serial,
+        device.staticName,
+        device.name,
+        departmentById.get(device.departmentId)?.name,
+      ]
         .filter((value): value is string => Boolean(value))
         .some((value) => value.toLowerCase().includes(needle)),
     )
-  }, [devices, keyword])
+  }, [devices, keyword, departmentById])
 
   // เปลี่ยนคำค้นแล้วต้องกลับไปหน้า 1 เสมอ ไม่งั้นอาจค้างอยู่หน้าที่เกินผลลัพธ์ใหม่
   useEffect(() => {
@@ -129,6 +136,8 @@ export function DeviceSettingsList() {
                         type="button"
                         className="btn btn-ghost btn-xs"
                         aria-label={`แก้ไข ${device.name ?? '-'}`}
+                        // backend แก้ผ่าน serial — จุดติดตั้งที่ไม่มีกล่องจึงแก้ไม่ได้
+                        disabled={!device.serial}
                         onClick={() => formDialogRef.current?.open(device)}
                       >
                         <Pencil className="h-4 w-4" aria-hidden="true" />
@@ -154,7 +163,7 @@ export function DeviceSettingsList() {
         ref={formDialogRef}
         isSubmitting={createDevice.isPending || updateDevice.isPending}
         onCreate={(dto) => createDevice.mutate(dto)}
-        onUpdate={(id, dto) => updateDevice.mutate({ id, dto })}
+        onUpdate={(serial, dto) => updateDevice.mutate({ serial, dto })}
       />
       </div>
     </Card>

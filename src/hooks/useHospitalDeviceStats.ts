@@ -3,8 +3,6 @@
 import { useMemo } from 'react'
 
 import { useDevices } from '@/hooks/useDevices'
-import { useHospitals } from '@/hooks/useHospitals'
-import { matchesWard } from '@/lib/wardMatch'
 
 export type HospitalDeviceStats = {
   online: number
@@ -12,35 +10,28 @@ export type HospitalDeviceStats = {
   total: number
 }
 
-// device.ward ไม่มี hospitalId ผูกตรง ๆ — ต้องไล่เทียบกับ hospital.ward[] ของแต่ละ รพ.
-// ผ่าน matchesWard() (เทียบได้ทั้ง wardId และชื่อวอร์ด) ถึงจะรู้ว่าอุปกรณ์นี้อยู่ รพ. ไหน
+// id ของโรงพยาบาลเดิมกับ tenant ใน auth v2 ตรงกัน จึงนับจาก `device.tenantId` ได้ตรง ๆ
 export function useHospitalDeviceStats() {
-  const { data: hospitals, isLoading: hospitalsLoading } = useHospitals()
-  const { data: devices, isLoading: devicesLoading } = useDevices()
+  const { data: devices, isLoading } = useDevices()
 
   const statsByHospitalId = useMemo(() => {
     const stats = new Map<string, HospitalDeviceStats>()
-    if (!hospitals || !devices) return stats
 
-    for (const hospital of hospitals) {
-      const wards = hospital.ward ?? []
-      if (wards.length === 0) continue
-
-      let online = 0
-      let offline = 0
-      for (const device of devices) {
-        if (!wards.some((ward) => matchesWard(device.ward, ward))) continue
-        if (device.online) online += 1
-        else offline += 1
+    for (const device of devices ?? []) {
+      if (!device.tenantId) continue
+      const entry = stats.get(device.tenantId) ?? {
+        online: 0,
+        offline: 0,
+        total: 0,
       }
-      stats.set(hospital.id, { online, offline, total: online + offline })
+      if (device.online) entry.online += 1
+      else entry.offline += 1
+      entry.total += 1
+      stats.set(device.tenantId, entry)
     }
 
     return stats
-  }, [hospitals, devices])
+  }, [devices])
 
-  return {
-    statsByHospitalId,
-    isLoading: hospitalsLoading || devicesLoading,
-  }
+  return { statsByHospitalId, isLoading }
 }

@@ -177,30 +177,12 @@ npm test
 - `/settings/devices` เป็นทะเบียนอุปกรณ์ (เพิ่ม/แก้ไข) ส่วน `/devices` ยังเป็นหน้า monitoring เหมือนเดิม — backend ไม่มี endpoint ลบอุปกรณ์
 - `/settings/firmware` จัดการคลังเฟิร์มแวร์ (แยกจาก `hardware.firmware` ที่เป็นเวอร์ชันติดตั้งจริงบนอุปกรณ์แต่ละตัวใน `DeviceFormDialog`) — `version` เป็นค่าคงที่หลังสร้าง (แก้ไม่ได้, backend เมินถ้าส่งไปตอนอัปเดต), อัปโหลดซ้ำ version เดิมได้ 409, ดาวน์โหลดไฟล์ต้องลิงก์ตรงไป `GET /firmware/download/:version` (stream binary ดิบ ไม่ผ่าน `apiClient`/envelope)
 
-### `device.ward` คือวอร์ดของ auth service
+### อุปกรณ์ผูกกับ tenant / department ของ auth
 
-`ward` ของอุปกรณ์ (log service, `Device.ward: string` ใน `src/lib/api/devices.ts`) เป็น **free text**
-เก็บเป็นสตริงเปล่าๆ และไม่ได้ผูก foreign key จริงกับตาราง
-`Wards` ของ auth service — วอร์ดฝั่ง auth service มาจาก `hospital.ward[]` ที่ backend preload ติดมากับ
-`Hospital` (`src/lib/api/hospitals.ts`, `HospitalWardSchema`: `id` เป็น `WID-...`, `wardName`, `wardSeq`,
-`hosId`) เดียวกับที่ `HospitalWardsSection` (เปิดจากโมดัลแก้ไขโรงพยาบาลใน `/settings/hospitals`) ใช้ CRUD ผ่าน `src/lib/api/wards.ts`
-
-**ความสัมพันธ์ที่ต้องรักษา**: ค่าที่เก็บในฟิลด์ `ward` ของอุปกรณ์ ต้องตรงกับ `hospital.ward[].id` ของวอร์ด
-ที่อุปกรณ์นั้นสังกัดอยู่จริง (ไม่ใช่ผูก foreign key ในฐานข้อมูล แต่เป็น "ค่าที่ควรเท่ากัน" ระหว่างสอง
-service) — ข้อมูลเก่าบางส่วนยังเก็บเป็น **ชื่อวอร์ด** ตรงๆ (เช่น `"ICU"`, `"OPD"`) แทนที่จะเป็น id แต่
-ข้อมูลที่ migrate ใหม่/อุปกรณ์ที่ลงทะเบียนผ่าน hospital-ward selector เก็บเป็น **`hospital.ward[].id`**
-(`"WID-xxxx"`) แล้ว — **เวลาย้าย ward ของอุปกรณ์ไปสังกัดวอร์ดอื่น ให้เขียน `hospital.ward[].id` ของวอร์ด
-ปลายทาง (string `WID-...`) ทับลงในฟิลด์ `ward` เดิม ผ่าน `updateDevice` (`PUT /device/:id`) เหมือนแก้ฟิลด์
-อื่น** ไม่มี endpoint/field พิเศษสำหรับ "ย้าย ward" ต่างหาก
-
-เพราะฟิลด์นี้เก็บได้ทั้งชื่อ (ของเก่า) และ wardId (ของใหม่) ปนกัน โค้ดที่ต้อง "จับคู่" device เข้ากับ
-วอร์ดของ auth service (เช่น filter ในหน้า devices) ต้องเทียบกับได้ทั้ง `ward.id` และ `ward.wardName` เสมอ
-(case-insensitive) — ดูตัวอย่างจริงที่ `matchesWard()` ใน `src/components/features/devices/DeviceList.tsx`
-
-ช่องวอร์ดในฟอร์มอุปกรณ์ยังคงห้ามทำเป็น `<select>` ที่ส่ง ward id ไปตรงๆ เพราะจะทำให้ค่าเดิมหายตอนแก้ไข
-ข้อมูลเก่าที่เก็บเป็นชื่อ ใช้ `<input>` + `<datalist>` ที่รวบรวมค่าที่มีอยู่จากอุปกรณ์เดิมแทน (ดู
-`DeviceFormDialog.tsx`) เพื่อรองรับทั้งการพิมพ์ชื่อ (backward-compat กับข้อมูลเก่า) และการวางค่า
-`hospital.ward[].id` ที่ได้จากฟอร์ม/ฟีเจอร์ย้าย ward
+- `Device` มี `tenantId` และ `departmentId` (ไม่มี `ward` แล้ว) `/log` ไม่เก็บชื่อ ต้อง join กับ `useTenants()` (`GET /auth/tenant` พร้อม `departments`) และเรียกชื่อระดับด้วย `tenantLabel()`
+- backend ไม่ตรวจว่า department อยู่ใน tenant ที่ส่งมา ฟอร์มต้องกรองเอง
+- `PUT /log/devices/:serial` ใช้ **serial** ไม่ใช่ `Device.id`; `serial`/`staticName` แก้ผ่านฟอร์มไม่ได้ (เปลี่ยนกล่องใช้ swap)
+- `ward` ที่เหลือใน `Repair` เป็นข้อความอิสระ ไม่ใช่ `departmentId`
 
 ### ข้อควรระวังเรื่อง e2e
 

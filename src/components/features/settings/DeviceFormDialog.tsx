@@ -1,7 +1,7 @@
 'use client'
 
 import { forwardRef, useImperativeHandle, useMemo, useRef, useState } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 
 import { ImageUploadField } from '@/components/ui/ImageUploadField'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
@@ -10,7 +10,8 @@ import type {
   Device,
   UpdateDeviceInput,
 } from '@/lib/api/devices'
-import { useHospitals } from '@/hooks/useHospitals'
+import { sortedDepartments, useTenants } from '@/hooks/useTenants'
+import { tenantLabel } from '@/lib/api/tenants'
 import { resolveDeviceImageUrl } from '@/lib/imageUrl'
 
 export interface DeviceFormDialogHandle {
@@ -33,20 +34,14 @@ export const DeviceFormDialog = forwardRef<
   DeviceFormDialogHandle,
   {
     onCreate: (dto: CreateDeviceInput) => void
-    onUpdate: (id: string, dto: UpdateDeviceInput) => void
+    onUpdate: (serial: string, dto: UpdateDeviceInput) => void
     isSubmitting?: boolean
   }
 >(function DeviceFormDialog({ onCreate, onUpdate, isSubmitting }, ref) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   // เก็บทั้ง device ไม่ใช่แค่ id เพราะต้องใช้ positionPic เดิมมาแสดงเป็น preview
   const [editing, setEditing] = useState<Device | null>(null)
-  // ใช้กรองวอร์ดที่จะให้เลือกเท่านั้น ไม่ได้ส่งขึ้น backend เพราะ Device ไม่มีฟิลด์โรงพยาบาล
-  const [hospitalId, setHospitalId] = useState('')
-  // ค่า ward เดิมของอุปกรณ์ที่ไม่ตรงกับ ward ของโรงพยาบาลไหนเลย (ข้อมูล legacy) — เก็บไว้
-  // เป็นตัวเลือกพิเศษกันค่าหายตอนแก้ไข จนกว่าผู้ใช้จะเลือกวอร์ดจริงแทน
-  const [legacyWard, setLegacyWard] = useState<string | null>(null)
-
-  const { data: hospitals } = useHospitals()
+  const { tenants, tenantById } = useTenants()
 
   const {
     register,
@@ -57,76 +52,44 @@ export const DeviceFormDialog = forwardRef<
     formState: { errors },
   } = useForm<DeviceFormValues>({ defaultValues: {} })
 
-  const selectedHospital = hospitals?.find(
-    (hospital) => hospital.id === hospitalId,
-  )
-  const wardOptions = useMemo(
-    () => [...(selectedHospital?.ward ?? [])].sort((a, b) => a.wardSeq - b.wardSeq),
-    [selectedHospital],
-  )
-  const hospitalSelectOptions = useMemo(
-    () =>
-      (hospitals ?? []).map((hospital) => ({
-        value: hospital.id,
-        label: hospital.hosName,
-      })),
-    [hospitals],
-  )
-  const wardSelectOptions = useMemo(() => {
-    const options = wardOptions.map((ward) => ({
-      value: ward.id,
-      label: ward.wardName,
-    }))
-    if (legacyWard) {
-      options.push({ value: legacyWard, label: `${legacyWard} (ค่าเดิม)` })
-    }
-    return options
-  }, [wardOptions, legacyWard])
+  const tenantId = useWatch({ control, name: 'tenantId' }) ?? ''
+  const selectedTenant = tenantById.get(tenantId)
+  const tenantWord = tenantLabel(selectedTenant, 'tenant')
+  const departmentWord = tenantLabel(selectedTenant, 'department')
 
-  function handleHospitalChange(nextHospitalId: string) {
-    setHospitalId(nextHospitalId)
-    setLegacyWard(null)
-    const nextHospital = hospitals?.find(
-      (hospital) => hospital.id === nextHospitalId,
-    )
-    const firstWard = [...(nextHospital?.ward ?? [])].sort(
-      (a, b) => a.wardSeq - b.wardSeq,
-    )[0]
-    setValue('ward', firstWard?.id ?? '')
+  const tenantSelectOptions = useMemo(
+    () => tenants.map((tenant) => ({ value: tenant.id, label: tenant.name })),
+    [tenants],
+  )
+  // backend ไม่ตรวจว่า department อยู่ใน tenant ที่เลือก ฟอร์มจึงต้องกรองเอง
+  const departmentSelectOptions = useMemo(
+    () =>
+      sortedDepartments(selectedTenant).map((department) => ({
+        value: department.id,
+        label: department.name,
+      })),
+    [selectedTenant],
+  )
+
+  function handleTenantChange(nextTenantId: string) {
+    setValue('tenantId', nextTenantId, { shouldValidate: true })
+    const first = sortedDepartments(tenantById.get(nextTenantId))[0]
+    setValue('departmentId', first?.id ?? '')
   }
 
   useImperativeHandle(ref, () => ({
     open: (device) => {
       setEditing(device ?? null)
-
-      if (device) {
-        // เทียบค่า ward เดิมกับทุกโรงพยาบาลก่อน เพื่อ preselect โรงพยาบาล/วอร์ดที่ตรงกัน
-        // จริง — ถ้าไม่เจอเลยแสดงว่าเป็นข้อมูล legacy ที่ไม่ตรงกับวอร์ดไหนเลย
-        const needle = device.ward.trim().toLowerCase()
-        const matchedHospital = (hospitals ?? []).find((hospital) =>
-          (hospital.ward ?? []).some(
-            (ward) =>
-              ward.id.toLowerCase() === needle ||
-              ward.wardName.trim().toLowerCase() === needle,
-          ),
-        )
-        if (matchedHospital) {
-          setHospitalId(matchedHospital.id)
-          setLegacyWard(null)
-        } else {
-          setHospitalId('')
-          setLegacyWard(device.ward)
-        }
-      } else {
-        setHospitalId('')
-        setLegacyWard(null)
-      }
+      // ผู้ใช้ที่เห็น tenant เดียวไม่ต้องเลือกเอง
+      const onlyTenant = tenants.length === 1 ? tenants[0] : undefined
 
       reset(
         device
           ? {
               serial: device.serial ?? undefined,
-              ward: device.ward,
+              staticName: device.staticName,
+              tenantId: device.tenantId ?? '',
+              departmentId: device.departmentId,
               name: device.name ?? undefined,
               seq: device.seq,
               status: device.status,
@@ -144,7 +107,9 @@ export const DeviceFormDialog = forwardRef<
               // value when a key is `undefined` — must pass '' to actually
               // clear an uncontrolled input, not undefined.
               serial: '',
-              ward: '',
+              staticName: '',
+              tenantId: onlyTenant?.id ?? '',
+              departmentId: sortedDepartments(onlyTenant)[0]?.id ?? '',
               name: '',
               seq: 0,
               status: true,
@@ -164,10 +129,14 @@ export const DeviceFormDialog = forwardRef<
   const submit = handleSubmit((values) => {
     const { positionPic, ...rest } = values
     const dto = { ...rest, ...(positionPic ? { positionPic } : {}) }
-    if (editing) {
-      onUpdate(editing.id, dto)
-    } else {
+    if (!editing) {
       onCreate(dto)
+    } else if (editing.serial) {
+      // serial และ staticName เปลี่ยนผ่านฟอร์มนี้ไม่ได้
+      const changes: Partial<typeof dto> = { ...dto }
+      delete changes.serial
+      delete changes.staticName
+      onUpdate(editing.serial, changes)
     }
     dialogRef.current?.close()
   })
@@ -183,45 +152,81 @@ export const DeviceFormDialog = forwardRef<
             <div className="form-control">
               <label className="label-text mb-1 block text-xs">Serial *</label>
               <input
-                className="input input-sm input-bordered w-full font-mono"
+                className="input input-sm input-bordered w-full font-mono read-only:opacity-60"
+                aria-label="Serial"
+                readOnly={!!editing}
                 {...register('serial', { required: 'กรุณากรอก serial' })}
               />
               <span className="mt-1 text-xs text-error empty:hidden">
                 {errors.serial?.message}
               </span>
+              {editing && (
+                <span className="mt-1 text-xs text-base-content/60">
+                  เปลี่ยนกล่องได้จากปุ่มสลับกล่องในหน้าอุปกรณ์
+                </span>
+              )}
             </div>
 
             <div className="form-control">
               <label className="label-text mb-1 block text-xs">
-                โรงพยาบาล *
+                ชื่อจุดติดตั้ง (ถาวร) *
               </label>
-              <SearchableSelect
-                ariaLabel="เลือกโรงพยาบาล"
-                placeholder="เลือกโรงพยาบาล"
-                options={hospitalSelectOptions}
-                value={hospitalId}
-                onChange={handleHospitalChange}
+              <input
+                className="input input-sm input-bordered w-full read-only:opacity-60"
+                aria-label="ชื่อจุดติดตั้ง"
+                readOnly={!!editing}
+                {...register('staticName', {
+                  required: 'กรุณากรอกชื่อจุดติดตั้ง',
+                })}
               />
+              <span className="mt-1 text-xs text-error empty:hidden">
+                {errors.staticName?.message}
+              </span>
             </div>
 
             <div className="form-control">
-              <label className="label-text mb-1 block text-xs">วอร์ด *</label>
+              <label className="label-text mb-1 block text-xs">
+                {tenantWord} *
+              </label>
               <Controller
                 control={control}
-                name="ward"
-                rules={{ required: 'กรุณาเลือกวอร์ด' }}
+                name="tenantId"
+                rules={{ required: `กรุณาเลือก${tenantWord}` }}
                 render={({ field }) => (
                   <SearchableSelect
-                    ariaLabel="เลือกวอร์ด"
-                    placeholder="เลือกวอร์ด"
-                    options={wardSelectOptions}
+                    ariaLabel={`เลือก${tenantWord}`}
+                    placeholder={`เลือก${tenantWord}`}
+                    options={tenantSelectOptions}
+                    value={field.value ?? ''}
+                    onChange={handleTenantChange}
+                  />
+                )}
+              />
+              <span className="mt-1 text-xs text-error empty:hidden">
+                {errors.tenantId?.message}
+              </span>
+            </div>
+
+            <div className="form-control">
+              <label className="label-text mb-1 block text-xs">
+                {departmentWord} *
+              </label>
+              <Controller
+                control={control}
+                name="departmentId"
+                rules={{ required: `กรุณาเลือก${departmentWord}` }}
+                render={({ field }) => (
+                  <SearchableSelect
+                    ariaLabel={`เลือก${departmentWord}`}
+                    placeholder={`เลือก${departmentWord}`}
+                    options={departmentSelectOptions}
                     value={field.value ?? ''}
                     onChange={field.onChange}
                   />
                 )}
               />
               <span className="mt-1 text-xs text-error empty:hidden">
-                {errors.ward?.message}
+                {errors.departmentId?.message}
               </span>
             </div>
 

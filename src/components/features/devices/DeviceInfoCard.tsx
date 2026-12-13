@@ -3,11 +3,11 @@
 import type { ReactNode } from 'react'
 
 import type { Device } from '@/lib/api/devices'
+import { tenantLabel } from '@/lib/api/tenants'
 import { Avatar } from '@/components/ui/Avatar'
 import { Card } from '@/components/ui/Card'
-import { useWards } from '@/hooks/useWards'
+import { useTenants } from '@/hooks/useTenants'
 import { resolveDeviceImageUrl } from '@/lib/imageUrl'
-import { matchesWard } from '@/lib/wardMatch'
 
 import { DeviceInfoStats } from './DeviceInfoStats'
 import { DeviceStatusBadge } from './DeviceStatusBadge'
@@ -22,9 +22,9 @@ export function DeviceInfoCard({
   const positionPicUrl = resolveDeviceImageUrl(device.positionPic)
   const title = device.name ?? '-'
 
-  const { data: wards, isLoading: isWardsLoading } = useWards(!!device.ward)
-  const matchedWard = wards?.find((ward) => matchesWard(device.ward, ward))
-  const isWardLoading = !!device.ward && isWardsLoading
+  const { tenantById, departmentById, isLoading } = useTenants()
+  const department = departmentById.get(device.departmentId)
+  const tenant = tenantById.get(device.tenantId ?? department?.tenantId ?? '')
 
   return (
     <Card
@@ -71,22 +71,26 @@ export function DeviceInfoCard({
             <dd>{device.remark ?? '-'}</dd>
           </div>
           <div>
-            <dt className="text-base-content/60">วอร์ด</dt>
+            <dt className="text-base-content/60">
+              {tenantLabel(tenant, 'department')}
+            </dt>
             <dd>
-              {isWardLoading ? (
+              {isLoading ? (
                 <span className="loading loading-spinner loading-sm" />
               ) : (
-                (matchedWard?.wardName ?? '-')
+                (department?.name ?? '-')
               )}
             </dd>
           </div>
           <div>
-            <dt className="text-base-content/60">โรงพยาบาล</dt>
+            <dt className="text-base-content/60">
+              {tenantLabel(tenant, 'tenant')}
+            </dt>
             <dd>
-              {isWardLoading ? (
+              {isLoading ? (
                 <span className="loading loading-spinner loading-sm" />
               ) : (
-                (matchedWard?.hospital?.hosName ?? '-')
+                (tenant?.name ?? '-')
               )}
             </dd>
           </div>

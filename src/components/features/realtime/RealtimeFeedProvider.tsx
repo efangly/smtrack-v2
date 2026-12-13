@@ -11,6 +11,7 @@ import {
 } from '@/lib/api/notifications'
 import { useSseChannels } from '@/hooks/useSse'
 import { useUnreadNotificationCount } from '@/hooks/useNotifications'
+import { useAuthStore } from '@/store/useAuthStore'
 import { useNotificationFeedStore } from '@/store/useNotificationFeedStore'
 
 import {
@@ -19,6 +20,8 @@ import {
   type RealtimeChannel,
   type RealtimeHandler,
 } from './RealtimeFeedContext'
+
+const UNREAD_REFETCH_DELAY_MS = 1000
 
 /**
  * เจ้าของ EventSource **ตัวเดียวของทั้งแท็บ** — ทุก live feed (telemetry,
@@ -90,10 +93,31 @@ export function RealtimeFeedProvider({ children }: { children: ReactNode }) {
 
   // seed unreadCount จาก DB ตอนแอปเปิด (persistent) — ก่อนหน้านี้ store เริ่มที่ 0 เสมอ
   // และนับได้แค่ event ที่เข้ามาระหว่างเปิดแอปทิ้งไปตอน refresh
-  const { data: initialUnreadCount } = useUnreadNotificationCount()
+  const { data: unreadTotal, dataUpdatedAt } = useUnreadNotificationCount()
   useEffect(() => {
-    if (initialUnreadCount !== undefined) setUnreadCount(initialUnreadCount)
-  }, [initialUnreadCount, setUnreadCount])
+    // dataUpdatedAt อยู่ใน deps เพราะ refetch ที่ได้เลขเท่าเดิมก็ต้องทับค่าที่ push() บวกไว้
+    if (unreadTotal !== undefined) setUnreadCount(unreadTotal)
+  }, [unreadTotal, dataUpdatedAt, setUnreadCount])
+
+  // unreadCount ใน event ของ SUPER/SERVICE เป็นยอดของ department ที่เกิดเหตุ ไม่ใช่ยอดรวม
+  const role = useAuthStore((state) => state.payload?.role)
+  const eventCountIsPartial = role === 'SUPER' || role === 'SERVICE'
+  const refetchTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(refetchTimer.current), [])
+
+  function applyEventUnreadCount(count: number) {
+    if (!eventCountIsPartial) {
+      setUnreadCount(count)
+      return
+    }
+    // debounce — read-all และช่วงที่แจ้งเตือนเข้าถี่ ๆ ส่งมาหลาย event ติดกัน
+    clearTimeout(refetchTimer.current)
+    refetchTimer.current = setTimeout(() => {
+      queryClient.invalidateQueries({
+        queryKey: ['notifications', 'unread-count'],
+      })
+    }, UNREAD_REFETCH_DELAY_MS)
+  }
 
   // path ต้องเป็น string ที่ derive จาก "เนื้อ" ของ channel list ไม่ใช่ identity ของ array
   // — useSseChannels ผูก effect ไว้กับ path ตรง ๆ ถ้าเปลี่ยน identity เฉย ๆ จะ reconnect ฟรี
@@ -112,7 +136,7 @@ export function RealtimeFeedProvider({ children }: { children: ReactNode }) {
       // เพราะสอง schema ไม่ทับซ้อนกัน (parse ผิด schema จะ fail เงียบๆ)
       if (raw && typeof raw === 'object' && 'action' in raw) {
         const parsed = NotificationReadEventSchema.safeParse(raw)
-        if (parsed.success) setUnreadCount(parsed.data.unreadCount)
+        if (parsed.success) applyEventUnreadCount(parsed.data.unreadCount)
         emit('notification', raw)
         return
       }
@@ -120,10 +144,9 @@ export function RealtimeFeedProvider({ children }: { children: ReactNode }) {
       const parsed = NotificationCreatedEventSchema.safeParse(raw)
       if (parsed.success) {
         push(parsed.data)
-        // unreadCount ที่แนบมา (ของ ward เดียวกับ notification นี้) แม่นกว่าการ +1
-        // local ของ push() เอง — ใช้ทับถ้า backend ส่งมาด้วย
+        // unreadCount ที่แนบมาแม่นกว่าการ +1 local ของ push() เอง
         if (parsed.data.unreadCount !== undefined) {
-          setUnreadCount(parsed.data.unreadCount)
+          applyEventUnreadCount(parsed.data.unreadCount)
         }
       }
       emit('notification', raw)
