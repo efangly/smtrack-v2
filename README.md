@@ -1,36 +1,47 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SMtrack Dashboard
 
-## Getting Started
+เว็บติดตามอุณหภูมิของ 3 ระบบใน dashboard เดียว: SMtrack (`/log`), SMtrack รุ่นเดิม (`/legacy`) และ mCOLD (`foam`)
+login และองค์กรมาจาก auth service ตัวเดียวกัน
 
-First, run the development server:
+## เริ่มใช้งาน
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev   # http://localhost:3100
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+ตั้งค่าใน `.env.local` (ไม่ commit)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| ตัวแปร | ใช้ทำอะไร | อ่านตอน |
+| --- | --- | --- |
+| `NEXT_PUBLIC_API_BASE_URL` | log service | build |
+| `NEXT_PUBLIC_AUTH_API_BASE_URL` | auth service | build |
+| `NEXT_PUBLIC_ENABLED_PRODUCTS` | ระบบที่เปิด เช่น `smtrack,legacy,mcold` (ไม่ตั้ง = `smtrack`) | build |
+| `NEXT_PUBLIC_LEGACY_API_BASE_URL` | legacy backend | build |
+| `NEXT_PUBLIC_LEGACY_WRITES_ENABLED` | `true` = เปิดการเขียน legacy (หลัง cutover เท่านั้น) | build |
+| `MCOLD_API_BASE_URL` | ปลายทางของ proxy mCOLD | รัน (ฝั่ง server) |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+ตัวแปร build-time ต้องส่งเป็น build arg ใน Docker
 
-## Learn More
+## ตรวจก่อน commit
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm run typecheck && npm run lint && npm test
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+e2e (ต้องมีบัญชีทดสอบ และปิด dev server ที่เปิดค้างไว้ก่อน):
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+E2E_ADMIN_USERNAME=... E2E_ADMIN_PASSWORD=... npx playwright test
+```
 
-## Deploy on Vercel
+## Deploy
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+push เข้า `main` → `.github/workflows/ci-cd.yml` ตรวจโค้ด, build image `siamatic/smtrack-dashboard` แล้วแก้ tag ใน `efangly/thanes-configs` โฟลเดอร์ `dashboard` ให้ Argo CD sync (ขั้นตอนติดตั้งครั้งแรกอยู่ใน README ของโฟลเดอร์นั้น)
+ค่า `NEXT_PUBLIC_*` ของ production ตั้งด้วย repository variables ของ GitHub
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## เอกสาร
+
+- [`CLAUDE.md`](CLAUDE.md) — convention และข้อควรระวังของแต่ละระบบ
+- [`docs/plans/multi-product.md`](docs/plans/multi-product.md) — แผนและสถานะ
+- [`docs/issues/`](docs/issues/README.md) — ปัญหาค้าง
