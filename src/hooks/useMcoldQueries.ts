@@ -14,8 +14,9 @@ import {
 // สถานะสดมาทาง stream แล้ว ตัวนี้เป็น fallback และทำให้ป้าย "ขาดการติดต่อ" ขยับตามเวลา
 const REFRESH_MS = 120_000
 
-export function useMcoldDevices() {
+export function useMcoldDevices({ enabled = true } = {}) {
   return useQuery({
+    enabled,
     queryKey: ['mcold', 'devices'],
     queryFn: getMcoldDevices,
     refetchInterval: REFRESH_MS,

@@ -1,5 +1,7 @@
 import { QueryClient } from '@tanstack/react-query'
 
+import { useMcoldAlarmStore } from '@/store/useMcoldAlarmStore'
+
 import { downsample, toTripPoints, type TripPoint } from './chart'
 import { mcoldApiClient } from './client'
 import { getAllPages } from './devices'
@@ -146,6 +148,23 @@ describe('stream', () => {
     expect(updated.last_seen_at).toBe('2026-12-13T12:00:00Z')
     expect(updated.online).toBe(true)
     expect(applyMcoldFrame(queryClient, frame('alarm', {}))).toBe('S1')
+  })
+
+  it('records each alarm once', () => {
+    useMcoldAlarmStore.getState().clear()
+    const alarm = {
+      event: 'alarm',
+      data: JSON.stringify({
+        sn: 'S1',
+        time: '2026-12-13T12:00:00Z',
+        payload: { trip_id: 't', seq: 2, event: 'ALARM_HIGH', temp: 9.1 },
+      }),
+    }
+
+    applyMcoldFrame(new QueryClient(), alarm)
+    applyMcoldFrame(new QueryClient(), alarm)
+
+    expect(useMcoldAlarmStore.getState().items).toHaveLength(1)
   })
 
   it('moves the cached OTA job along', () => {

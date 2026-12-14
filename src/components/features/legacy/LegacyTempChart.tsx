@@ -2,6 +2,7 @@
 
 import {
   CartesianGrid,
+  Legend,
   Line,
   LineChart,
   ReferenceLine,
@@ -11,8 +12,15 @@ import {
   YAxis,
 } from 'recharts'
 
-import type { LegacyGraphPoint } from '@/lib/api/legacy/graph'
+import {
+  probeNames,
+  toProbeRows,
+  type LegacyGraphPoint,
+} from '@/lib/api/legacy/graph'
 import { formatLegacyDateTime, formatLegacyTick } from '@/lib/api/legacy/time'
+
+/** จำนวนเส้นสูงสุดที่ยังแยกสีกันออก — เกินนี้ให้ผู้เรียกส่งมาทีละโพรบ */
+export const MAX_PROBE_LINES = 4
 
 export function LegacyTempChart({
   points,
@@ -24,11 +32,13 @@ export function LegacyTempChart({
   maxTemp?: number
 }) {
   // แกนเวลาเป็นตัวเลข ช่วงที่ไม่มีข้อมูลจึงกว้างตามจริง ไม่ถูกบีบ
-  const data = points.map((point) => ({
-    time: Date.parse(point.time),
-    temp: point.temp,
-  }))
-  const span = data.length > 1 ? data[data.length - 1].time - data[0].time : 0
+  const probes = probeNames(points)
+  const data = toProbeRows(points, probes)
+  const single = probes.length <= 1
+  const span =
+    data.length > 1
+      ? Number(data[data.length - 1].time) - Number(data[0].time)
+      : 0
   const showLimits =
     minTemp !== undefined && maxTemp !== undefined && maxTemp > minTemp
   const limits = showLimits
@@ -64,7 +74,10 @@ export function LegacyTempChart({
           />
           <Tooltip
             labelFormatter={(value) => formatLegacyDateTime(Number(value))}
-            formatter={(value) => [`${Number(value).toFixed(2)}°C`, 'อุณหภูมิ']}
+            formatter={(value, name) => [
+              `${Number(value).toFixed(2)}°C`,
+              single ? 'อุณหภูมิ' : name,
+            ]}
             contentStyle={{
               backgroundColor: 'var(--chart-surface)',
               borderColor: 'var(--chart-grid)',
@@ -88,14 +101,34 @@ export function LegacyTempChart({
               }}
             />
           ))}
-          <Line
-            type="monotone"
-            dataKey="temp"
-            stroke="var(--chart-series-temp)"
-            strokeWidth={2}
-            dot={data.length === 1}
-            isAnimationActive={false}
-          />
+          {!single && (
+            <Legend
+              wrapperStyle={{ fontSize: 12 }}
+              formatter={(value) => (
+                <span style={{ color: 'var(--chart-text-secondary)' }}>
+                  {value}
+                </span>
+              )}
+            />
+          )}
+          {probes.map((probe, index) => (
+            <Line
+              key={probe}
+              type="monotone"
+              dataKey={`p${index}`}
+              name={probe}
+              stroke={
+                single
+                  ? 'var(--chart-series-temp)'
+                  : `var(--chart-probe-${index + 1})`
+              }
+              strokeWidth={2}
+              // เวลาของแต่ละโพรบไม่ตรงกัน แถวของโพรบอื่นจึงเป็นช่องว่างของเส้นนี้
+              connectNulls
+              dot={data.length === 1}
+              isAnimationActive={false}
+            />
+          ))}
         </LineChart>
       </ResponsiveContainer>
     </div>

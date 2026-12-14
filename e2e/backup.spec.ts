@@ -5,10 +5,10 @@ test('backup page renders months table and cancelling the export dialog does not
 }) => {
   await page.goto('/settings/backup')
 
+  // หน้าตั้งค่าไม่มี <h1> รวม ตรวจจากหัวข้อระดับการ์ด
   await expect(
-    page.getByRole('heading', { name: 'ตั้งค่า', exact: true }),
+    page.getByRole('heading', { name: 'เดือนที่มีการ backup' }),
   ).toBeVisible()
-  await expect(page.getByText('เดือนที่มีการ backup')).toBeVisible()
 
   // จำกัดขอบเขตไว้ในตาราง ไม่งั้นจะไปเจอปุ่ม submit ของฟอร์ม Export ที่ disabled อยู่
   const exportButtons = page

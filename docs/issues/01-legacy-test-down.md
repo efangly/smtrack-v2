@@ -5,6 +5,9 @@
 - **หลักฐาน:** กลไกยืนยันในเครื่องแล้ว ส่วนว่าเป็นสาเหตุที่ test ล่มยังไม่ยืนยัน
 - **สถานะ:** เปิด
 
+> ⚠️ หน้าภาพรวม (Phase 10) ดึง `GET /legacy/device` ทุกหน้าทันทีที่เปิด `/` ห้ามเปิด `legacy` ใน
+> `NEXT_PUBLIC_ENABLED_PRODUCTS` บน environment ที่ยังไม่ได้ deploy ตัวแก้
+
 ## ปัญหา
 
 `GET /legacy/device` ใช้ `log: { take: 1 }` แบบ nested ซึ่ง Prisma ไม่แปลงเป็น `LIMIT` จึงโหลด log ปกติทั้งหมดของทุกเครื่องในหน้า

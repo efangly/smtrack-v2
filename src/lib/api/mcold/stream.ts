@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import type { QueryClient } from '@tanstack/react-query'
 
+import { useMcoldAlarmStore } from '@/store/useMcoldAlarmStore'
+
 import {
   McoldStatusSchema,
   type McoldDevice,
@@ -14,6 +16,12 @@ const FrameSchema = z.object({
   payload: z.unknown(),
 })
 const OnlineSchema = z.object({ online: z.boolean() })
+const AlarmSchema = z.object({
+  trip_id: z.string(),
+  seq: z.number(),
+  event: z.string(),
+  temp: z.number().nullish(),
+})
 const OtaSchema = z.object({
   state: z.string(),
   pct: z.number(),
@@ -88,6 +96,17 @@ export function applyMcoldFrame(
     // ผลของ rev ที่สั่งไป — อุปกรณ์ตอบช้าได้ จึงดึงประวัติใหม่เมื่อรู้ผล
     queryClient.invalidateQueries({ queryKey: ['mcold', 'config', sn] })
   } else if (frame.event === 'alarm') {
+    const alarm = AlarmSchema.safeParse(payload)
+    if (alarm.success) {
+      useMcoldAlarmStore.getState().push({
+        sn,
+        tripId: alarm.data.trip_id,
+        seq: alarm.data.seq,
+        event: alarm.data.event,
+        temp: alarm.data.temp ?? null,
+        time,
+      })
+    }
     return sn
   }
   return null

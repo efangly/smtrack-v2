@@ -8,8 +8,8 @@ test('sidebar renders nav links and highlights the active route on desktop', asy
   const sidebar = page.getByRole('link', { name: 'SMtrack Dashboard' })
   await expect(sidebar).toBeVisible()
 
-  await expect(page.getByRole('link', { name: 'ภาพรวม' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'การแจ้งเตือน' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'ภาพรวม', exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'การแจ้งเตือน', exact: true })).toBeVisible()
   // ผู้ใช้ทดสอบ (E2E_ADMIN_USERNAME) ต้องมี role ผ่าน canManageService (SUPER/SERVICE) ถึงจะเห็น 2 เมนูนี้
   await expect(
     page.getByRole('link', { name: 'แจ้งซ่อม', exact: true }),
@@ -18,9 +18,9 @@ test('sidebar renders nav links and highlights the active route on desktop', asy
     page.getByRole('link', { name: 'จัดการประกัน', exact: true }),
   ).toBeVisible()
 
-  await page.getByRole('link', { name: 'การแจ้งเตือน' }).click()
+  await page.getByRole('link', { name: 'การแจ้งเตือน', exact: true }).click()
   await expect(page).toHaveURL('/notifications')
-  await expect(page.getByRole('link', { name: 'การแจ้งเตือน' })).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('link', { name: 'การแจ้งเตือน', exact: true })).toHaveAttribute('aria-current', 'page')
 })
 
 test('mobile hamburger toggles the sidebar drawer', async ({ page }) => {

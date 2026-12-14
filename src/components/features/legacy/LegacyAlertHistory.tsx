@@ -4,6 +4,7 @@ import { useState } from 'react'
 
 import { Card } from '@/components/ui/Card'
 import { useLegacyAlertHistory } from '@/hooks/useLegacyQueries'
+import { LEGACY_ALERT_HISTORY_LIMIT } from '@/lib/api/legacy/notifications'
 
 import { LegacyAlertTable } from './LegacyAlertTable'
 
@@ -43,6 +44,12 @@ export function LegacyAlertHistory() {
           onChange={(event) => setKeyword(event.target.value)}
         />
       </div>
+      {(data?.length ?? 0) >= LEGACY_ALERT_HISTORY_LIMIT && (
+        <p className="text-sm text-base-content/60">
+          แสดง {LEGACY_ALERT_HISTORY_LIMIT.toLocaleString()} รายการล่าสุด
+          การค้นหาจึงครอบคลุมเฉพาะรายการเหล่านี้
+        </p>
+      )}
       {isLoading ? (
         <span className="loading loading-spinner loading-md" />
       ) : isError ? (

@@ -4,9 +4,10 @@ import { useState } from 'react'
 
 import { Card } from '@/components/ui/Card'
 import { useLegacyGraph } from '@/hooks/useLegacyQueries'
+import { probeName, probeNames } from '@/lib/api/legacy/graph'
 import { formatLegacyDateTime } from '@/lib/api/legacy/time'
 
-import { LegacyTempChart } from './LegacyTempChart'
+import { LegacyTempChart, MAX_PROBE_LINES } from './LegacyTempChart'
 
 const RANGES = [
   { value: 'day', label: '1 วัน' },
@@ -32,6 +33,16 @@ export function LegacyGraphCard({
   const filter =
     range !== 'custom' ? range : from && to && from <= to ? `${from},${to}` : ''
   const { data, isLoading, isError } = useLegacyGraph(sn, filter)
+  const [requestedProbe, setProbe] = useState('')
+
+  const probes = probeNames(data ?? [])
+  // โพรบเยอะเกินกว่าจะแยกสี: ดูทีละโพรบ
+  const pickProbe = probes.length > MAX_PROBE_LINES
+  const probe = probes.includes(requestedProbe) ? requestedProbe : probes[0]
+  const points = pickProbe
+    ? (data ?? []).filter((point) => probeName(point) === probe)
+    : (data ?? [])
+  const showProbeColumn = !pickProbe && probes.length > 1
 
   return (
     <Card
@@ -50,6 +61,20 @@ export function LegacyGraphCard({
               </option>
             ))}
           </select>
+          {pickProbe && (
+            <select
+              className="select select-sm select-bordered w-auto"
+              aria-label="โพรบ"
+              value={probe}
+              onChange={(event) => setProbe(event.target.value)}
+            >
+              {probes.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          )}
           <button
             type="button"
             className="btn btn-sm"
@@ -98,13 +123,15 @@ export function LegacyGraphCard({
             <thead>
               <tr>
                 <th>เวลา</th>
+                {showProbeColumn && <th>โพรบ</th>}
                 <th>อุณหภูมิ</th>
               </tr>
             </thead>
             <tbody>
-              {[...data].reverse().map((point) => (
-                <tr key={point.time}>
+              {[...points].reverse().map((point) => (
+                <tr key={`${point.time}-${probeName(point)}`}>
                   <td>{formatLegacyDateTime(point.time)}</td>
+                  {showProbeColumn && <td>{probeName(point)}</td>}
                   <td className="tabular-nums">
                     {point.temp === null ? '—' : `${point.temp.toFixed(2)}°C`}
                   </td>
@@ -114,7 +141,7 @@ export function LegacyGraphCard({
           </table>
         </div>
       ) : (
-        <LegacyTempChart points={data} minTemp={minTemp} maxTemp={maxTemp} />
+        <LegacyTempChart points={points} minTemp={minTemp} maxTemp={maxTemp} />
       )}
     </Card>
   )

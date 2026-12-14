@@ -15,10 +15,10 @@
 | 06 | [อีกสอง endpoint ของ legacy โหลด log ไม่จำกัด](06-legacy-unbounded-logs.md) | legacy_backend | กลาง |
 | 07 | [อุปกรณ์ legacy 2 เครื่องมีวอร์ดอยู่คนละโรงพยาบาล](07-legacy-ward-tenant-mismatch.md) | ข้อมูล (legacy / auth) | ต่ำ |
 | 08 | [`docker compose up` ของ legacy_backend พังเพราะดึง image MinIO ไม่ได้](08-legacy-compose-minio.md) | legacy_backend | ต่ำ |
-| 09 | [`POST /auth/logout` ตอบ 500 และ refresh token ยังใช้ได้](09-auth-logout-500.md) | auth | สูง |
+| 09 | ~~[`POST /auth/logout` ตอบ 500 และ refresh token ยังใช้ได้](09-auth-logout-500.md)~~ (แก้แล้ว) | auth | – |
 | 10 | [เกณฑ์ "ขาดการติดต่อ" ของ mCOLD ยังไม่ได้ยืนยัน](10-mcold-connectivity-threshold.md) | dashboard (ต้องให้ทีม product ตัดสิน) | กลาง |
 | 11 | [สิทธิ์ของ mCOLD ไม่ตรงกับ `/log`](11-mcold-scope.md) | foam (+ infra) | กลาง |
 | 12 | [ส่วนที่ยังไม่เคยตรวจกับของจริง](12-unverified-paths.md) | dashboard | กลาง |
-| 13 | [e2e บาง spec ไม่ตรงกับหน้าปัจจุบัน](13-stale-e2e.md) | dashboard | กลาง |
+| 13 | ~~[e2e บาง spec ไม่ตรงกับหน้าปัจจุบัน](13-stale-e2e.md)~~ (แก้แล้ว) | dashboard | – |
 | 14 | [env บางตัวไม่ถูกบันทึกใน repo](14-env-docs.md) | dashboard | ต่ำ |
 | 15 | [คำสั่ง config ของ mCOLD ที่ยังไม่ถึงอุปกรณ์ถูกคำสั่งใหม่ทับ](15-mcold-config-overwritten.md) | foam | สูง |

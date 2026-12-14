@@ -29,6 +29,9 @@ export async function getLegacyDeviceAlerts(
   return LegacyAlertsSchema.parse(data)
 }
 
+/** เพดานของ server — ได้ครบจำนวนนี้แปลว่ารายการเก่ากว่าถูกตัด */
+export const LEGACY_ALERT_HISTORY_LIMIT = 1000
+
 /** ทุกเครื่องที่เห็นได้: ของวันที่ `YYYY-MM-DD` หรือ 24 ชั่วโมงล่าสุดถ้าไม่ระบุ */
 export async function getLegacyAlertHistory(
   date?: string,

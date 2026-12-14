@@ -6,7 +6,7 @@ test('notifications page renders the device selector and test form', async ({
   await page.goto('/notifications')
 
   await expect(
-    page.getByRole('heading', { name: 'การแจ้งเตือน', exact: true }),
+    page.getByRole('heading', { name: 'ประวัติการแจ้งเตือน' }),
   ).toBeVisible()
   await expect(page.getByText('เลือกอุปกรณ์')).toBeVisible()
 })

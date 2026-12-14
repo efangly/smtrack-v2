@@ -160,12 +160,20 @@ npm test
 - หน้าของแต่ละระบบอยู่ใต้ `/<product>/...` และ component ใน `components/features/<product>/` — `/notifications`, `/repairs`, `/warranty` เป็นของ SMtrack แต่ยังอยู่ที่ root ส่วน `/devices/*` เดิม redirect ใน `next.config.ts`
 - เพิ่มหน้าให้ระบบใหม่: ใส่เมนูใน `PRODUCT_NAV_ITEMS` (`navItems.ts`) และให้ layout ของ route เรียก `notFound()` เมื่อระบบไม่ได้เปิด
 
+### ภาพรวมรวมหลายระบบ (`/`)
+
+- เปิดแค่ `smtrack` = หน้าเดิม, เปิดระบบอื่นด้วย = `MultiProductOverview` (`components/features/overview/`)
+- แต่ละระบบมี query ของตัวเองใน `useOverviewDevices` (ระบบหนึ่งล่มต้องไม่ล้มทั้งหน้า) และแปลงเป็น `OverviewDevice` ใน `src/lib/products/overview.ts`
+- อุณหภูมิทุกค่าต้องมีเวลาของข้อมูลกำกับ — `/log/devices` ไม่มีอุณหภูมิ จึงดึง telemetry เฉพาะแถวที่แสดง
+- แจ้งเตือนรวมมาจาก stream ฝั่ง client (`/log` + `alarm` ของ mCOLD) เฉพาะที่เข้ามาระหว่างเปิดแอป
+- legacy ดึงทุกหน้า (`getAllLegacyDevices`) — ต้อง deploy `legacy_backend` ที่แก้ query รายการอุปกรณ์แล้วก่อนเปิดใช้ (`docs/issues/01-*`)
+
 ### legacy (`/legacy/*`)
 
 - API อยู่ที่ `src/lib/api/legacy/` ใช้ `legacyApiClient` (`NEXT_PUBLIC_LEGACY_API_BASE_URL`)
 - **เวลาจาก legacy เป็นเวลาไทยที่ติดป้าย `Z`** แสดงด้วย `formatLegacyDateTime` / `formatLegacyTick` และเทียบกับ "ตอนนี้" ผ่าน `legacyInstant` เท่านั้น ห้ามใช้ formatter ใน `@/lib/utils`
-- `GET /device` ส่ง `token` ของอุปกรณ์มาด้วย — Zod schema ตัดทิ้ง อย่าเพิ่ม field นี้
-- ห้ามเรียก `GET /device/:sn` และ `GET /templog/:sn` (คืน log ทั้งหมดของเครื่อง) หน้ารายละเอียดใช้ `getLegacyDevice()` ที่ค้นด้วย `filter=sn`
+- `token` ของอุปกรณ์เป็นความลับ (`legacy_backend` ที่ยังไม่ได้ deploy ตัวแก้ยังส่งมากับ `GET /device`) — Zod schema ตัดทิ้ง อย่าเพิ่ม field นี้; ช่องทางเดียวที่ตั้งใจให้คือ `GET /device/:sn/token` (SUPER, SERVICE)
+- ห้ามเรียก `GET /device/:sn` และ `GET /templog/:sn` (คืน log ของเครื่องจำนวนมาก — `/device/:sn` จำกัด 1,000 แถวเมื่อ deploy ตัวแก้แล้ว) หน้ารายละเอียดใช้ `getLegacyDevice()` ที่ค้นด้วย `filter=sn`
 - ไม่มี SSE จึง refetch ตามรอบ (`useLegacyQueries`), รายการแจ้งเตือนแบ่งหน้าฝั่ง client
 - `hospital`/`ward` ใช้ id เดียวกับ tenant/department ของ auth และ legacy เก็บชื่อไว้บนอุปกรณ์เอง ต้องส่ง `hospitalName`/`wardName` คู่กับ id เสมอ
 - การเขียนทุกอย่างปิดจนกว่าจะ cutover (`NEXT_PUBLIC_LEGACY_WRITES_ENABLED=true`) ฟังก์ชันเขียนใหม่ต้องเรียก `assertLegacyWritable()`
@@ -177,11 +185,11 @@ npm test
 - `mcoldApiClient` ไม่แกะ envelope, field เป็น snake_case, list ใช้ `limit`/`offset` ไม่มี `total` (records/events เรียงเก่า → ใหม่ ต้องดึงให้ครบด้วย `getAllPages`)
 - เวลาเป็น UTC จริง ใช้ formatter ใน `@/lib/utils` ได้ (ต่างจาก legacy)
 - สถานะติดต่อใช้ `mcoldConnectivity(last_seen_at)` **ห้ามใช้ `online`**
-- SSE อ่านด้วย fetch stream (`useMcoldStream`) หนึ่ง connection ต่อแท็บ เปิดใน layout ของ `/mcold` เท่านั้น หน้าอื่นอ่านจาก React Query cache ที่ถูก patch
+- SSE อ่านด้วย fetch stream (`useMcoldStream`) หนึ่ง connection ต่อแท็บ mount ที่ `(main)/layout.tsx` เมื่อเปิด mCOLD ห้ามเปิดเพิ่ม — ข้อมูลอุปกรณ์อ่านจาก React Query cache ที่ถูก patch, `alarm` และสถานะ stream อ่านจาก `useMcoldAlarmStore`
 - การจัดการใช้ `canManageMcold` (SUPER, ADMIN ตาม `JWT_ADMIN_ROLES`), ฝั่ง `foam` ปฏิเสธ field ที่ไม่รู้จักใน body
 - ค่าตั้งสร้างฟอร์มจาก `editable` ที่อุปกรณ์รายงาน ล็อก `trip_locked` ระหว่าง trip และส่งเฉพาะค่าที่เปลี่ยน
 - **รหัส Wi-Fi ห้ามผ่าน `useMutation`** (mutation cache เก็บ variables) ให้เรียก `pushMcoldConfig` ตรงและล้าง state หลังส่ง
-- broker เก็บ config ล่าสุดฉบับเดียว คำสั่งใหม่จึงทับคำสั่งที่ยัง `pending` (ดู `docs/issues/15-*`)
+- broker เก็บ config ล่าสุดฉบับเดียว `foam` จึงรวมคำสั่งที่ยัง `pending` เข้า rev ใหม่และเปลี่ยน rev เก่าเป็น `superseded` (ดู `docs/issues/15-*`)
 
 ### สอง backend service — เลือก client ให้ถูก
 
@@ -218,6 +226,9 @@ npm test
 - `ward` ที่เหลือใน `Repair` เป็นข้อความอิสระ ไม่ใช่ `departmentId`
 
 ### ข้อควรระวังเรื่อง e2e
+
+- รันด้วย `E2E_ADMIN_USERNAME` / `E2E_ADMIN_PASSWORD` ไม่งั้นเทสที่ต้อง login จะถูกข้ามเงียบ ๆ
+- `playwright.config.ts` เปิดครบทุกระบบ และชี้ legacy ไป host ปลอม — `e2e/products.spec.ts` mock legacy/mCOLD ใน browser ห้ามให้ e2e ยิง legacy จริง
 
 Playwright ใช้ strict mode — ข้อความที่ assert ในเทส (เช่น `อุปกรณ์ทั้งหมด`, `การแจ้งเตือนล่าสุด`) ต้อง match ได้ตัวเดียวในหน้านั้น ระวังหัวข้อ dropdown/การ์ดที่ใช้คำซ้ำกัน
 

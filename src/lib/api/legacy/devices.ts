@@ -59,6 +59,25 @@ export async function getLegacyDevices(
   return LegacyDevicePageSchema.parse(data)
 }
 
+const ALL_PAGE = 100
+const ALL_MAX_PAGES = 20
+
+/** ทุกเครื่องที่เห็นได้ สำหรับหน้าภาพรวม — `truncated` เมื่อเกินเพดานหน้า */
+export async function getAllLegacyDevices(): Promise<{
+  devices: LegacyDevice[]
+  truncated: boolean
+}> {
+  const devices: LegacyDevice[] = []
+  let total = 0
+  for (let page = 1; page <= ALL_MAX_PAGES; page += 1) {
+    const result = await getLegacyDevices({ page, perpage: ALL_PAGE })
+    devices.push(...result.devices)
+    total = result.total
+    if (result.devices.length === 0 || devices.length >= total) break
+  }
+  return { devices, truncated: devices.length < total }
+}
+
 // ไม่ใช้ `GET /device/:sn` เพราะคืน log ทั้งหมดของเครื่อง (หลักหมื่นแถว) — ค้นด้วย sn
 // แล้วเลือกตัวที่ตรงเป๊ะแทน จะได้ log ล่าสุดแถวเดียว
 export async function getLegacyDevice(sn: string): Promise<LegacyDevice> {

@@ -142,6 +142,12 @@ wiki ที่ `v2/docs` ระบุ 3 product ที่ dashboard ต้อง
 - รวมแจ้งเตือนฝั่ง client: `/log` + event `alarm` ของ mCOLD (มาหลัง trip จบ และไม่มีสถานะอ่านแล้ว) ส่วน legacy มีแค่ประวัติ
 - อัปเดต `CLAUDE.md`, `README.md` และ wiki ที่ล้าสมัย, e2e ของ flow หลักทั้ง 3 ระบบ
 
+#### สถานะ Phase 10
+- หน้า `/` รวม 3 ระบบเมื่อเปิดมากกว่า SMtrack, แจ้งเตือนรวม, e2e 23 ผ่าน (legacy/mCOLD ใช้ข้อมูลจำลองใน browser)
+- ตรวจกับข้อมูลจริงบน test เฉพาะ SMtrack และ mCOLD ส่วน legacy ยังไม่เคยแสดงข้อมูลจริง
+- **ก่อนเปิด legacy ต้อง deploy `legacy_backend` ที่แก้แล้ว** เพราะหน้าภาพรวมดึงรายการอุปกรณ์ทุกหน้า
+- งานที่เหลือทั้งหมดอยู่ใน `docs/issues/`
+
 ## การตรวจสอบทุก phase
 - `npm run typecheck && npm run lint && npm test` (e2e เมื่อมี flow เปลี่ยน)
 - เปิด `npm run dev` (port 3100) ลองกับ test API ในเบราว์เซอร์
