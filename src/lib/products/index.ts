@@ -1,18 +1,18 @@
 // dashboard แสดงหลายระบบ (wiki `client-guides/multi-product.md`) แต่ละระบบมี id,
 // envelope และ realtime ของตัวเอง — ที่นี่มีเฉพาะส่วนกลางที่ทุกระบบใช้ร่วมกัน
 
-export const PRODUCT_IDS = ['smtrack', 'legacy', 'mcold'] as const
+export const PRODUCT_IDS = ['smtrack', 'legacy', 'tlog'] as const
 export type ProductId = (typeof PRODUCT_IDS)[number]
 
 export const PRODUCT_LABELS: Record<ProductId, string> = {
   smtrack: 'SMtrack',
   legacy: 'SMtrack รุ่นเดิม',
-  mcold: 'mCOLD',
+  tlog: 'tlog',
 }
 
 /** ชนิดกลางของหน้ารายการรวม — แต่ละระบบแปลงข้อมูลของตัวเองมาเป็นรูปนี้ */
 export interface DeviceSummary {
-  /** `${product}:${id}` — `sn` ของ legacy กับ mCOLD อยู่คนละ namespace */
+  /** `${product}:${id}` — `sn` ของ legacy กับ tlog อยู่คนละ namespace */
   key: string
   product: ProductId
   id: string
@@ -31,7 +31,7 @@ export function deviceKey(product: ProductId, id: string): string {
   return `${product}:${id}`
 }
 
-/** ค่าเช่น `smtrack,mcold` — ไม่ได้ตั้งหรือไม่มีชื่อที่รู้จักเลย = เปิดแค่ smtrack */
+/** ค่าเช่น `smtrack,tlog` — ไม่ได้ตั้งหรือไม่มีชื่อที่รู้จักเลย = เปิดแค่ smtrack */
 export function parseEnabledProducts(value: string | undefined): ProductId[] {
   const names = (value ?? '').split(',').map((name) => name.trim())
   const enabled = PRODUCT_IDS.filter((id) => names.includes(id))
@@ -51,12 +51,12 @@ export function legacyDevicePath(sn: string): string {
   return `/legacy/devices/${encodeURIComponent(sn)}`
 }
 
-export function mcoldDevicePath(sn: string): string {
-  return `/mcold/devices/${encodeURIComponent(sn)}`
+export function tlogDevicePath(sn: string): string {
+  return `/tlog/devices/${encodeURIComponent(sn)}`
 }
 
-export function mcoldTripPath(sn: string, tripId: string): string {
-  return `${mcoldDevicePath(sn)}/trips/${encodeURIComponent(tripId)}`
+export function tlogTripPath(sn: string, tripId: string): string {
+  return `${tlogDevicePath(sn)}/trips/${encodeURIComponent(tripId)}`
 }
 
 export function smtrackDevicePath(staticName: string): string {

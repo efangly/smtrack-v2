@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 
 /**
- * flow หลักของหน้าหลายระบบ — legacy และ mCOLD ตอบด้วยข้อมูลจำลองใน browser
+ * flow หลักของหน้าหลายระบบ — legacy และ tlog ตอบด้วยข้อมูลจำลองใน browser
  * ไม่แตะ server จริง (SMtrack ยังใช้ test API และอ่านอย่างเดียว)
  */
 const now = new Date()
@@ -30,8 +30,8 @@ const legacyDevice = {
   ],
 }
 
-const mcoldDevice = {
-  sn: 'MCOLD-E2E',
+const tlogDevice = {
+  sn: 'TLOG-E2E',
   tenant_id: 'h',
   department_id: 'w',
   name: 'กล่องขนส่ง',
@@ -66,14 +66,14 @@ async function mockProducts(page: Page, { legacyDown = false } = {}) {
     })
   })
 
-  await page.route('**/api/mcold/**', (route) => {
+  await page.route('**/api/tlog/**', (route) => {
     const path = new URL(route.request().url()).pathname.replace(
-      '/api/mcold',
+      '/api/tlog',
       '',
     )
     if (path === '/stream') {
       const frame = {
-        sn: mcoldDevice.sn,
+        sn: tlogDevice.sn,
         time: now.toISOString(),
         payload: { trip_id: 't1', seq: 1, event: 'ALARM_HIGH', temp: 9.1 },
       }
@@ -82,9 +82,9 @@ async function mockProducts(page: Page, { legacyDown = false } = {}) {
         body: `event: alarm\ndata: ${JSON.stringify(frame)}\n\n`,
       })
     }
-    if (path === '/devices') return route.fulfill({ json: [mcoldDevice] })
-    if (path === `/devices/${mcoldDevice.sn}`) {
-      return route.fulfill({ json: mcoldDevice })
+    if (path === '/devices') return route.fulfill({ json: [tlogDevice] })
+    if (path === `/devices/${tlogDevice.sn}`) {
+      return route.fulfill({ json: tlogDevice })
     }
     if (path.endsWith('/config')) {
       return route.fulfill({ json: { server_rev: 0, settings: null } })
@@ -102,7 +102,7 @@ test('overview combines the systems and links to each device', async ({
   await mockProducts(page)
   await page.goto('/')
 
-  for (const system of ['SMtrack', 'SMtrack รุ่นเดิม', 'mCOLD']) {
+  for (const system of ['SMtrack', 'SMtrack รุ่นเดิม', 'tlog']) {
     await expect(
       page.getByRole('region', { name: system, exact: true }),
     ).toBeVisible()
@@ -116,7 +116,7 @@ test('overview combines the systems and links to each device', async ({
   await expect(table.getByText('4.50°C')).toBeVisible()
 
   await table.getByRole('link', { name: 'กล่องขนส่ง' }).click()
-  await expect(page).toHaveURL('/mcold/devices/MCOLD-E2E')
+  await expect(page).toHaveURL('/tlog/devices/TLOG-E2E')
   await expect(page.getByText('อุปกรณ์ยังไม่เคยส่งค่าตั้ง')).toBeVisible()
 })
 

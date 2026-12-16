@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import { useHydrated } from '@/hooks/useHydrated'
 import {
   canManageDevices,
-  canManageMcold,
+  canManageTlog,
   canManageTenants,
   canManageService,
   canManageUsers,
@@ -25,7 +25,7 @@ const CHECKS: Record<string, (user: PermissionSubject) => boolean> = {
   warranty: canManageService,
   backup: canManageService,
   firmware: canManageDevices,
-  mcold: canManageMcold,
+  tlog: canManageTlog,
 }
 
 export type SettingsPermission = keyof typeof CHECKS

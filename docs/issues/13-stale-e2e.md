@@ -8,7 +8,7 @@
 ## ปัญหา
 
 `backup`, `dashboard`, `notifications` อ้างหัวข้อที่ไม่มีแล้ว ส่วน `repairs`, `warranty` login ซ้ำทั้งที่มี storageState
-ยังไม่มี e2e ของ flow legacy และ mCOLD
+ยังไม่มี e2e ของ flow legacy และ tlog
 
 ## สิ่งที่ต้องทำ
 

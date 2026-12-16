@@ -3,7 +3,7 @@ import {
   canManageDevices,
   canManageTenants,
   canManageService,
-  canManageMcold,
+  canManageTlog,
   canManageUsers,
   canManageDepartments,
   isPendingApproval,
@@ -31,7 +31,7 @@ const EXPECTED: [string, (user: PermissionSubject) => boolean, string[]][] = [
   ['canManageDevices', canManageDevices, ['SUPER', 'SERVICE', 'ADMIN']],
   ['canManageService', canManageService, ['SUPER', 'SERVICE']],
   // foam: `JWT_ADMIN_ROLES` ค่าเริ่มต้น
-  ['canManageMcold', canManageMcold, ['SUPER', 'ADMIN']],
+  ['canManageTlog', canManageTlog, ['SUPER', 'ADMIN']],
   [
     'canManageUsers',
     canManageUsers,

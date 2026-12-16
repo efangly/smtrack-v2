@@ -7,7 +7,7 @@ test('dashboard overview loads without console errors', async ({ page }) => {
   })
 
   await page.route('http://legacy.test.invalid/**', (route) => route.abort())
-  await page.route('**/api/mcold/**', (route) => route.abort())
+  await page.route('**/api/tlog/**', (route) => route.abort())
 
   await page.goto('/')
 

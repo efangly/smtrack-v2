@@ -1,7 +1,7 @@
 import type { LegacyDevice } from '@/lib/api/legacy/devices'
-import type { McoldDevice } from '@/lib/api/mcold/schemas'
+import type { TlogDevice } from '@/lib/api/tlog/schemas'
 
-import { fromLegacy, fromMcold, sortOverview } from './overview'
+import { fromLegacy, fromTlog, sortOverview } from './overview'
 
 const legacy: LegacyDevice = {
   id: '1',
@@ -25,7 +25,7 @@ const legacy: LegacyDevice = {
   ],
 }
 
-const mcold: McoldDevice = {
+const tlog: TlogDevice = {
   sn: 'M1',
   tenant_id: 'H',
   department_id: 'W',
@@ -51,8 +51,8 @@ it('does not judge a legacy device without limits', () => {
   )
 })
 
-it('ignores a failed mCOLD probe and `online`', () => {
-  const summary = fromMcold(mcold, Date.parse('2026-12-13T07:05:00.000Z'))
+it('ignores a failed tlog probe and `online`', () => {
+  const summary = fromTlog(tlog, Date.parse('2026-12-13T07:05:00.000Z'))
   expect(summary.currentTemp).toBeNull()
   expect(summary.connectivity).toBe('live')
   expect(summary.name).toBe('M1')
@@ -60,6 +60,6 @@ it('ignores a failed mCOLD probe and `online`', () => {
 
 it('puts devices needing attention first', () => {
   const now = Date.parse('2026-12-13T07:05:00.000Z')
-  const sorted = sortOverview([fromMcold(mcold, now), fromLegacy(legacy)])
+  const sorted = sortOverview([fromTlog(tlog, now), fromLegacy(legacy)])
   expect(sorted.map((device) => device.id)).toEqual(['L1', 'M1'])
 })

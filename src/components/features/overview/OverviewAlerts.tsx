@@ -2,16 +2,16 @@
 
 import Link from 'next/link'
 
-import { EVENT_LABELS } from '@/components/features/mcold/McoldDeviceDetail'
+import { EVENT_LABELS } from '@/components/features/tlog/TlogDeviceDetail'
 import {
   isProductEnabled,
-  mcoldTripPath,
+  tlogTripPath,
   PRODUCT_LABELS,
   smtrackDevicePath,
   type ProductId,
 } from '@/lib/products'
 import { formatDateTime } from '@/lib/utils'
-import { mcoldAlarmKey, useMcoldAlarmStore } from '@/store/useMcoldAlarmStore'
+import { tlogAlarmKey, useTlogAlarmStore } from '@/store/useTlogAlarmStore'
 import { useNotificationFeedStore } from '@/store/useNotificationFeedStore'
 
 interface Alert {
@@ -26,7 +26,7 @@ interface Alert {
 /** รวมฝั่ง client จาก stream ที่เปิดอยู่แล้ว — legacy ไม่มี realtime มีแค่หน้าประวัติ */
 export function OverviewAlerts() {
   const smtrack = useNotificationFeedStore((state) => state.items)
-  const mcold = useMcoldAlarmStore((state) => state.items)
+  const tlog = useTlogAlarmStore((state) => state.items)
 
   const alerts: Alert[] = [
     ...(isProductEnabled('smtrack') ? smtrack : []).map((item) => ({
@@ -38,10 +38,10 @@ export function OverviewAlerts() {
       message: item.detail || item.message,
       time: item.createAt,
     })),
-    ...mcold.map((item) => ({
-      key: `mcold:${mcoldAlarmKey(item)}`,
-      product: 'mcold' as const,
-      path: mcoldTripPath(item.sn, item.tripId),
+    ...tlog.map((item) => ({
+      key: `tlog:${tlogAlarmKey(item)}`,
+      product: 'tlog' as const,
+      path: tlogTripPath(item.sn, item.tripId),
       source: item.sn,
       message: `${EVENT_LABELS[item.event] ?? item.event}${item.temp === null ? '' : ` ${item.temp}°C`} (หลัง trip จบ)`,
       time: item.time,

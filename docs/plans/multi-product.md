@@ -1,15 +1,15 @@
-# แผน: dashboard เดียวสำหรับ 3 ระบบ (SMtrack v2, legacy TMS, mCOLD)
+# แผน: dashboard เดียวสำหรับ 3 ระบบ (SMtrack v2, legacy TMS, tlog)
 
 ## Context
 
 wiki ที่ `v2/docs` ระบุ 3 product ที่ dashboard ต้องแสดง แต่ dashboard ตอนนี้รองรับแค่ `/log` ด้วยโมเดลเก่า (`hosId`/`wardId`)
-งานคือย้ายไป auth v2 (`tenantId`/`departmentIds`) แล้วเพิ่ม legacy และ mCOLD
+งานคือย้ายไป auth v2 (`tenantId`/`departmentIds`) แล้วเพิ่ม legacy และ tlog
 
 **ตัดสินใจแล้ว**
 - ย้ายไป auth v2 เลย
 - แก้ `legacy_backend` ให้รับ token v2
 - หน้าภาพรวมรวม + เมนูแยกต่อระบบ
-- legacy และ mCOLD ทำทั้ง "ดู + จัดการ"
+- legacy และ tlog ทำทั้ง "ดู + จัดการ"
 
 ## สิ่งที่ตรวจพบ (กระทบแผน)
 
@@ -20,14 +20,14 @@ wiki ที่ `v2/docs` ระบุ 3 product ที่ dashboard ต้อง
 | `/auth` | ใช้ได้ และน่าจะเป็น v2 (`/auth/hospital` = 404, `/auth/tenant` = 401) |
 | `/log` | ใช้ได้ CORS ผ่าน |
 | `/legacy` | **404 จาก nginx ทุก path** ยังไม่ได้ route |
-| mCOLD | ไม่พบที่ `/mcold`, `/foam` และ foam ยังไม่มี CORS |
+| tlog | ไม่พบที่ `/tlog`, `/foam` และ foam ยังไม่มี CORS |
 
 จากโค้ด:
 1. `DeviceSchema` (`src/lib/api/devices.ts`) บังคับ `ward` แต่ `/log` v2 ส่ง `tenantId`/`departmentId` และไม่รับ token เก่า → ต้องย้าย auth กับข้อมูล device ต่อกัน
 2. `legacy_backend/src/device/device.service.ts` (~บรรทัด 76–117): query `ward` **แทนที่เงื่อนไขสิทธิ์ทั้งหมด** ผู้ใช้ใส่ id โรงพยาบาลอื่นแล้วเห็นข้อมูลได้
 3. `findCondition` ของ legacy (device, templog, mobile) กับ token v2: `hosId` เป็น `undefined` → ไม่กรอง และ role `USER` ตกไป `default` ที่เห็นทุกแห่ง
 4. ก่อน cutover มี sync ทางเดียว เก่า → ใหม่ ทั้ง auth (ADR 0007) และ legacy (`data-sync.md`) **การแก้ข้อมูลผ่าน dashboard จะถูกทับหรือถูกลบ**
-5. access token ของ v2 อายุ 15 นาที และ SUPER ใน mCOLD เห็นเฉพาะ tenant ตัวเอง
+5. access token ของ v2 อายุ 15 นาที และ SUPER ใน tlog เห็นเฉพาะ tenant ตัวเอง
 
 ## ต้องมีก่อนเริ่ม (ฝั่งคุณ / infra)
 
@@ -35,7 +35,7 @@ wiki ที่ `v2/docs` ระบุ 3 product ที่ dashboard ต้อง
 |---|---|
 | บัญชีทดสอบบน test API: SUPER, ADMIN, USER (ใส่ใน `.env.local` / env ของ e2e ไม่ commit) | Phase 1 |
 | route `/legacy` บน test API + secret ที่ตรงกับ auth v2 | Phase 5–7 |
-| route mCOLD (หรือรัน foam ในเครื่องด้วย `docker-compose` โดย `JWT_SECRET` ตรงกับ auth) | Phase 8–9 |
+| route tlog (หรือรัน foam ในเครื่องด้วย `docker-compose` โดย `JWT_SECRET` ตรงกับ auth) | Phase 8–9 |
 | กำหนดวัน cutover (ก่อนหน้านั้นปุ่มแก้ไขที่ชน sync ต้องปิด) | Phase 3, 7 |
 
 ## ภาพรวม phase (1 phase = 1 session)
@@ -50,8 +50,8 @@ wiki ที่ `v2/docs` ระบุ 3 product ที่ dashboard ต้อง
 | 5 | legacy รับ token v2 + ปิดช่องโหว่ | legacy_backend | – |
 | 6 | legacy: monitoring | dashboard | 4, 5 |
 | 7 | legacy: จัดการ + backup | dashboard | 6 |
-| 8 | mCOLD: proxy + monitoring | dashboard | 4 |
-| 9 | mCOLD: จัดการ, config, OTA | dashboard | 8 |
+| 8 | tlog: proxy + monitoring | dashboard | 4 |
+| 9 | tlog: จัดการ, config, OTA | dashboard | 8 |
 | 10 | หน้าภาพรวมรวม + ปิดงาน | dashboard | 6, 8 |
 
 5 ทำคู่ขนานได้ และ 8–9 ไม่ต้องรอ 5–7
@@ -91,10 +91,10 @@ wiki ที่ `v2/docs` ระบุ 3 product ที่ dashboard ต้อง
 - ถ้าเกิน 1 session ให้แบ่ง 3a (tenant/department) และ 3b (user/account/แผนที่)
 
 ### Phase 4: โครง multi-product
-- `src/lib/products/`: `ProductId = 'smtrack' | 'legacy' | 'mcold'`, `DeviceSummary` (`key = product:id`) ตาม `docs/client-guides/multi-product.md`
+- `src/lib/products/`: `ProductId = 'smtrack' | 'legacy' | 'tlog'`, `DeviceSummary` (`key = product:id`) ตาม `docs/client-guides/multi-product.md`
 - env flag เปิด/ปิดแต่ละ product (`NEXT_PUBLIC_ENABLED_PRODUCTS`) เพื่อ deploy ได้ก่อน backend พร้อม
 - ย้าย route เป็น `/smtrack/devices/...`, redirect path เดิม
-- sidebar แบ่งกลุ่มต่อระบบ, component แยกที่ `components/features/{smtrack,legacy,mcold}/` ส่วนที่ใช้ร่วมกันคงที่ `components/ui/`
+- sidebar แบ่งกลุ่มต่อระบบ, component แยกที่ `components/features/{smtrack,legacy,tlog}/` ส่วนที่ใช้ร่วมกันคงที่ `components/ui/`
 - แต่ละ product มี API module ของตัวเอง ใช้ interceptor token/refresh ตัวเดียวกัน แต่แยกการแกะ envelope
 
 ### Phase 5: legacy_backend รับ token v2
@@ -119,15 +119,15 @@ wiki ที่ `v2/docs` ระบุ 3 product ที่ dashboard ต้อง
 - **ปิดการเขียนจนกว่าจะ cutover** (flag) เพราะ sync ทับและลบข้อมูล
 - ห้ามกด export เดือนที่ตารางว่างแล้ว (เขียนไฟล์ว่างทับ ดู `archive-retention.md`)
 
-### Phase 8: mCOLD proxy + monitoring
-- `src/app/api/mcold/[...path]/route.ts`: ส่งต่อ `Authorization` และ stream body ไป `MCOLD_API_BASE_URL` (env ฝั่ง server) แก้ปัญหา CORS; ยกเว้น `/api` ใน `src/proxy.ts`
+### Phase 8: tlog proxy + monitoring
+- `src/app/api/tlog/[...path]/route.ts`: ส่งต่อ `Authorization` และ stream body ไป `TLOG_API_BASE_URL` (env ฝั่ง server) แก้ปัญหา CORS; ยกเว้น `/api` ใน `src/proxy.ts`
 - API + Zod แบบ snake_case, ไม่มี envelope, `limit`/`offset`
 - หน้า: รายการ, รายละเอียด, trips, กราฟ trip (รวมหลายหน้า, ลดจุด, ข้าม `temp = null`), events
 - SSE ด้วย fetch stream (ตั้ง header ได้) หนึ่ง connection ต่อแท็บ, reconnect ด้วย backoff
 - สถานะใช้อายุ `last_seen_at` เทียบ `upload_period_s` **ไม่ใช้ `online`**; trip ที่วิ่งอยู่แสดงจาก `last_status`
 - เกณฑ์ "ขาดการติดต่อ" ใน wiki ยังเป็นข้อเสนอ ต้องให้คุณยืนยัน
 
-### Phase 9: mCOLD จัดการ
+### Phase 9: tlog จัดการ
 - ลงทะเบียน/แก้/ลบ device (role `SUPER`, `ADMIN`; เลือก department จาก auth)
 - config: สร้างฟอร์มจาก `editable`, ล็อก `trip_locked`, ประวัติ rev; ไม่เก็บรหัส Wi-Fi
 - firmware metadata + สั่ง OTA พร้อมความคืบหน้าจาก SSE
@@ -135,16 +135,16 @@ wiki ที่ `v2/docs` ระบุ 3 product ที่ dashboard ต้อง
 
 #### สถานะ Phase 9
 - ทำครบตามรายการ ตรวจกับ `foam` ในเครื่องและอุปกรณ์จำลองผ่าน MQTT เท่านั้น ยังไม่เคยเขียนบน test หรือส่งถึงอุปกรณ์จริง
-- พบว่า config ที่ยังไม่ถึงอุปกรณ์ถูกคำสั่งใหม่ทับ (`docs/issues/15-mcold-config-overwritten.md`)
+- พบว่า config ที่ยังไม่ถึงอุปกรณ์ถูกคำสั่งใหม่ทับ (`docs/issues/15-tlog-config-overwritten.md`)
 
 ### Phase 10: ภาพรวมรวม + ปิดงาน
 - `/`: จำนวนอุปกรณ์และผิดปกติต่อระบบ + รายการรวมที่ลิงก์ไปหน้าเฉพาะ; ระบบหนึ่งล่มต้องไม่ทำให้ทั้งหน้าพัง; ทุกค่าอุณหภูมิมีเวลาข้อมูลกำกับ
-- รวมแจ้งเตือนฝั่ง client: `/log` + event `alarm` ของ mCOLD (มาหลัง trip จบ และไม่มีสถานะอ่านแล้ว) ส่วน legacy มีแค่ประวัติ
+- รวมแจ้งเตือนฝั่ง client: `/log` + event `alarm` ของ tlog (มาหลัง trip จบ และไม่มีสถานะอ่านแล้ว) ส่วน legacy มีแค่ประวัติ
 - อัปเดต `CLAUDE.md`, `README.md` และ wiki ที่ล้าสมัย, e2e ของ flow หลักทั้ง 3 ระบบ
 
 #### สถานะ Phase 10
-- หน้า `/` รวม 3 ระบบเมื่อเปิดมากกว่า SMtrack, แจ้งเตือนรวม, e2e 23 ผ่าน (legacy/mCOLD ใช้ข้อมูลจำลองใน browser)
-- ตรวจกับข้อมูลจริงบน test เฉพาะ SMtrack และ mCOLD ส่วน legacy ยังไม่เคยแสดงข้อมูลจริง
+- หน้า `/` รวม 3 ระบบเมื่อเปิดมากกว่า SMtrack, แจ้งเตือนรวม, e2e 23 ผ่าน (legacy/tlog ใช้ข้อมูลจำลองใน browser)
+- ตรวจกับข้อมูลจริงบน test เฉพาะ SMtrack และ tlog ส่วน legacy ยังไม่เคยแสดงข้อมูลจริง
 - **ก่อนเปิด legacy ต้อง deploy `legacy_backend` ที่แก้แล้ว** เพราะหน้าภาพรวมดึงรายการอุปกรณ์ทุกหน้า
 - งานที่เหลือทั้งหมดอยู่ใน `docs/issues/`
 
@@ -270,10 +270,13 @@ SQL ที่ Prisma สร้างไม่มี `LIMIT` จึงดึง l
 
 ### สถานะ Phase 8 (2026-12-13)
 
-ทำแล้ว: proxy `/api/mcold`, `/mcold/devices`, `/mcold/devices/:sn` (status, trips, events), กราฟ/ตาราง trip, SSE
+ทำแล้ว: proxy `/api/tlog`, `/tlog/devices`, `/tlog/devices/:sn` (status, trips, events), กราฟ/ตาราง trip, SSE
 ตรวจกับ test (`/tlog`, อุปกรณ์ `TEST-MCOLD-002`, อ่านอย่างเดียว) และตรวจข้อมูลสด + reconnect กับ `foam` ในเครื่องด้วย status จำลอง
 ยังไม่ได้ตรวจ: `alarm` ผ่าน stream, อุปกรณ์จริง, บัญชีที่ไม่ใช่ SUPER
-ต่างจากแผน: trip อยู่ใต้ `/mcold/devices/:sn/trips/:tripId`; ระหว่าง trip แสดงค่าจาก `last_status` ไม่ได้สะสมจุดเป็นกราฟ
-env ตอนรัน: `MCOLD_API_BASE_URL` (test: `https://api.siamatic.work/tlog`)
+ต่างจากแผน: trip อยู่ใต้ `/tlog/devices/:sn/trips/:tripId`; ระหว่าง trip แสดงค่าจาก `last_status` ไม่ได้สะสมจุดเป็นกราฟ
+env ตอนรัน: `TLOG_API_BASE_URL` (test: `https://api.siamatic.work/tlog`)
+
+เปิด tlog บน production (2026-12-16): ค่าเริ่มต้นของ CI เป็น `NEXT_PUBLIC_ENABLED_PRODUCTS=smtrack,legacy,tlog` — ต้องตั้ง `TLOG_API_BASE_URL=https://api.siamatic.work/tlog` ใน manifest ของ dashboard ที่ `thanes-configs` ด้วย และอัปเดต repo variable บน GitHub (`scripts/setup-github-actions.sh`) ไม่งั้นค่าเดิมบน GitHub ทับค่าเริ่มต้น
+infra: TLS ของ broker ต่ออายุอัตโนมัติ, ปิดพอร์ต 1883 หลังเปิดใช้งาน
 
 ปัญหาค้างทั้งหมดอยู่ที่ [`docs/issues/`](../issues/README.md)

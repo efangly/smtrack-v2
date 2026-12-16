@@ -35,7 +35,7 @@
 │   │   └── globals.css     # global styles (ไม่มีโฟลเดอร์ styles/ แยกต่างหาก)
 │   ├── components/
 │   │   ├── ui/              # base UI components (button, input, ฯลฯ)
-│   │   └── features/        # component เฉพาะ feature (แยกตามระบบ: smtrack/, legacy/, mcold/)
+│   │   └── features/        # component เฉพาะ feature (แยกตามระบบ: smtrack/, legacy/, tlog/)
 │   ├── lib/                 # utility functions, API clients
 │   ├── hooks/                # custom React hooks
 │   ├── store/                # Zustand stores (auth, theme, notification feed/sound)
@@ -155,7 +155,7 @@ npm test
 
 ### หลายระบบ (multi-product)
 
-- `src/lib/products/` เก็บส่วนกลาง: `ProductId` (`smtrack` / `legacy` / `mcold`), `DeviceSummary` (`key = product:id`), `smtrackDevicePath()` — ลิงก์ไปหน้าอุปกรณ์ต้องใช้ helper นี้
+- `src/lib/products/` เก็บส่วนกลาง: `ProductId` (`smtrack` / `legacy` / `tlog`), `DeviceSummary` (`key = product:id`), `smtrackDevicePath()` — ลิงก์ไปหน้าอุปกรณ์ต้องใช้ helper นี้
 - `NEXT_PUBLIC_ENABLED_PRODUCTS` เปิด/ปิดระบบ (ไม่ตั้ง = `smtrack`) เป็น build-time env ต้องส่งเป็น build arg ใน Docker
 - หน้าของแต่ละระบบอยู่ใต้ `/<product>/...` และ component ใน `components/features/<product>/` — `/notifications`, `/repairs`, `/warranty` เป็นของ SMtrack แต่ยังอยู่ที่ root ส่วน `/devices/*` เดิม redirect ใน `next.config.ts`
 - เพิ่มหน้าให้ระบบใหม่: ใส่เมนูใน `PRODUCT_NAV_ITEMS` (`navItems.ts`) และให้ layout ของ route เรียก `notFound()` เมื่อระบบไม่ได้เปิด
@@ -165,7 +165,7 @@ npm test
 - เปิดแค่ `smtrack` = หน้าเดิม, เปิดระบบอื่นด้วย = `MultiProductOverview` (`components/features/overview/`)
 - แต่ละระบบมี query ของตัวเองใน `useOverviewDevices` (ระบบหนึ่งล่มต้องไม่ล้มทั้งหน้า) และแปลงเป็น `OverviewDevice` ใน `src/lib/products/overview.ts`
 - อุณหภูมิทุกค่าต้องมีเวลาของข้อมูลกำกับ — `/log/devices` ไม่มีอุณหภูมิ จึงดึง telemetry เฉพาะแถวที่แสดง
-- แจ้งเตือนรวมมาจาก stream ฝั่ง client (`/log` + `alarm` ของ mCOLD) เฉพาะที่เข้ามาระหว่างเปิดแอป
+- แจ้งเตือนรวมมาจาก stream ฝั่ง client (`/log` + `alarm` ของ tlog) เฉพาะที่เข้ามาระหว่างเปิดแอป
 - legacy ดึงทุกหน้า (`getAllLegacyDevices`) — ต้อง deploy `legacy_backend` ที่แก้ query รายการอุปกรณ์แล้วก่อนเปิดใช้ (`docs/issues/01-*`)
 
 ### legacy (`/legacy/*`)
@@ -179,16 +179,16 @@ npm test
 - การเขียนทุกอย่างปิดจนกว่าจะ cutover (`NEXT_PUBLIC_LEGACY_WRITES_ENABLED=true`) ฟังก์ชันเขียนใหม่ต้องเรียก `assertLegacyWritable()`
 - `/legacy/backup` export ได้เฉพาะเดือนที่จบแล้วและยังไม่มีไฟล์ (`exportBlocker`) — export ซ้ำจะเขียนทับ archive ด้วยข้อมูลที่อาจเหลือไม่ครบ
 
-### mCOLD (`/mcold/*`)
+### tlog (`/tlog/*`)
 
-- backend คือ `foam` (wiki `../docs/mcold/`) ไม่มี CORS จึงเรียกผ่าน proxy `src/app/api/mcold/[...path]/route.ts` → `MCOLD_API_BASE_URL` (env ฝั่ง server อ่านตอนรัน) proxy ส่งต่อ GET/POST/PATCH/DELETE โดยให้ `foam` ตรวจสิทธิ์ และ `/api/*` ไม่ผ่าน `src/proxy.ts`
-- `mcoldApiClient` ไม่แกะ envelope, field เป็น snake_case, list ใช้ `limit`/`offset` ไม่มี `total` (records/events เรียงเก่า → ใหม่ ต้องดึงให้ครบด้วย `getAllPages`)
+- backend คือ `foam` (wiki `../docs/tlog/`) ไม่มี CORS จึงเรียกผ่าน proxy `src/app/api/tlog/[...path]/route.ts` → `TLOG_API_BASE_URL` (env ฝั่ง server อ่านตอนรัน) proxy ส่งต่อ GET/POST/PATCH/DELETE โดยให้ `foam` ตรวจสิทธิ์ และ `/api/*` ไม่ผ่าน `src/proxy.ts`
+- `tlogApiClient` ไม่แกะ envelope, field เป็น snake_case, list ใช้ `limit`/`offset` ไม่มี `total` (records/events เรียงเก่า → ใหม่ ต้องดึงให้ครบด้วย `getAllPages`)
 - เวลาเป็น UTC จริง ใช้ formatter ใน `@/lib/utils` ได้ (ต่างจาก legacy)
-- สถานะติดต่อใช้ `mcoldConnectivity(last_seen_at)` **ห้ามใช้ `online`**
-- SSE อ่านด้วย fetch stream (`useMcoldStream`) หนึ่ง connection ต่อแท็บ mount ที่ `(main)/layout.tsx` เมื่อเปิด mCOLD ห้ามเปิดเพิ่ม — ข้อมูลอุปกรณ์อ่านจาก React Query cache ที่ถูก patch, `alarm` และสถานะ stream อ่านจาก `useMcoldAlarmStore`
-- การจัดการใช้ `canManageMcold` (SUPER, ADMIN ตาม `JWT_ADMIN_ROLES`), ฝั่ง `foam` ปฏิเสธ field ที่ไม่รู้จักใน body
+- สถานะติดต่อใช้ `tlogConnectivity(last_seen_at)` **ห้ามใช้ `online`**
+- SSE อ่านด้วย fetch stream (`useTlogStream`) หนึ่ง connection ต่อแท็บ mount ที่ `(main)/layout.tsx` เมื่อเปิด tlog ห้ามเปิดเพิ่ม — ข้อมูลอุปกรณ์อ่านจาก React Query cache ที่ถูก patch, `alarm` และสถานะ stream อ่านจาก `useTlogAlarmStore`
+- การจัดการใช้ `canManageTlog` (SUPER, ADMIN ตาม `JWT_ADMIN_ROLES`), ฝั่ง `foam` ปฏิเสธ field ที่ไม่รู้จักใน body
 - ค่าตั้งสร้างฟอร์มจาก `editable` ที่อุปกรณ์รายงาน ล็อก `trip_locked` ระหว่าง trip และส่งเฉพาะค่าที่เปลี่ยน
-- **รหัส Wi-Fi ห้ามผ่าน `useMutation`** (mutation cache เก็บ variables) ให้เรียก `pushMcoldConfig` ตรงและล้าง state หลังส่ง
+- **รหัส Wi-Fi ห้ามผ่าน `useMutation`** (mutation cache เก็บ variables) ให้เรียก `pushTlogConfig` ตรงและล้าง state หลังส่ง
 - broker เก็บ config ล่าสุดฉบับเดียว `foam` จึงรวมคำสั่งที่ยัง `pending` เข้า rev ใหม่และเปลี่ยน rev เก่าเป็น `superseded` (ดู `docs/issues/15-*`)
 
 ### สอง backend service — เลือก client ให้ถูก
@@ -228,7 +228,7 @@ npm test
 ### ข้อควรระวังเรื่อง e2e
 
 - รันด้วย `E2E_ADMIN_USERNAME` / `E2E_ADMIN_PASSWORD` ไม่งั้นเทสที่ต้อง login จะถูกข้ามเงียบ ๆ
-- `playwright.config.ts` เปิดครบทุกระบบ และชี้ legacy ไป host ปลอม — `e2e/products.spec.ts` mock legacy/mCOLD ใน browser ห้ามให้ e2e ยิง legacy จริง
+- `playwright.config.ts` เปิดครบทุกระบบ และชี้ legacy ไป host ปลอม — `e2e/products.spec.ts` mock legacy/tlog ใน browser ห้ามให้ e2e ยิง legacy จริง
 
 Playwright ใช้ strict mode — ข้อความที่ assert ในเทส (เช่น `อุปกรณ์ทั้งหมด`, `การแจ้งเตือนล่าสุด`) ต้อง match ได้ตัวเดียวในหน้านั้น ระวังหัวข้อ dropdown/การ์ดที่ใช้คำซ้ำกัน
 

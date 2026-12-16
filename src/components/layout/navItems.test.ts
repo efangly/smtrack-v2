@@ -16,9 +16,9 @@ describe('getNavGroups', () => {
 
   it('omits disabled products', () => {
     expect(getNavGroups([]).map((g) => g.title)).toEqual(['เมนูหลัก'])
-    expect(getNavGroups(['mcold']).map((g) => g.title)).toEqual([
+    expect(getNavGroups(['tlog']).map((g) => g.title)).toEqual([
       'เมนูหลัก',
-      'mCOLD',
+      'tlog',
     ])
   })
 })

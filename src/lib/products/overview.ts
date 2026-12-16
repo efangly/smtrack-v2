@@ -1,14 +1,14 @@
 import type { Device } from '@/lib/api/devices'
 import type { LegacyDevice } from '@/lib/api/legacy/devices'
 import { formatLegacyDateTime, legacyInstant } from '@/lib/api/legacy/time'
-import type { McoldDevice } from '@/lib/api/mcold/schemas'
-import { mcoldConnectivity } from '@/lib/api/mcold/status'
+import type { TlogDevice } from '@/lib/api/tlog/schemas'
+import { tlogConnectivity } from '@/lib/api/tlog/status'
 import { formatDateTime } from '@/lib/utils'
 
 import {
   deviceKey,
   legacyDevicePath,
-  mcoldDevicePath,
+  tlogDevicePath,
   smtrackDevicePath,
   type DeviceSummary,
 } from '.'
@@ -72,15 +72,15 @@ export function fromLegacy(device: LegacyDevice): OverviewDevice {
   }
 }
 
-export function fromMcold(
-  device: McoldDevice,
+export function fromTlog(
+  device: TlogDevice,
   now = Date.now(),
 ): OverviewDevice {
   const status = device.last_status
   const temp = status?.temp
   return {
-    key: deviceKey('mcold', device.sn),
-    product: 'mcold',
+    key: deviceKey('tlog', device.sn),
+    product: 'tlog',
     id: device.sn,
     name: device.name || device.sn,
     tenantId: device.tenant_id,
@@ -90,14 +90,14 @@ export function fromMcold(
     lastSeenLabel: device.last_seen_at
       ? formatDateTime(device.last_seen_at)
       : null,
-    connectivity: mcoldConnectivity(device.last_seen_at, now),
+    connectivity: tlogConnectivity(device.last_seen_at, now),
     // alarm สดมีเฉพาะระหว่าง trip
     alarm: !status
       ? 'unknown'
       : status.trip?.active && status.trip.alarms?.length
         ? 'active'
         : 'none',
-    path: mcoldDevicePath(device.sn),
+    path: tlogDevicePath(device.sn),
     searchText: `${device.name} ${device.sn}`.toLowerCase(),
   }
 }

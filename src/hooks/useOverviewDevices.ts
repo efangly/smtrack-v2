@@ -2,13 +2,13 @@
 
 import { useQuery } from '@tanstack/react-query'
 
-import { useMcoldDevices } from '@/hooks/useMcoldQueries'
+import { useTlogDevices } from '@/hooks/useTlogQueries'
 import { getDevices } from '@/lib/api/devices'
 import { getAllLegacyDevices } from '@/lib/api/legacy/devices'
 import { isProductEnabled, type ProductId } from '@/lib/products'
 import {
   fromLegacy,
-  fromMcold,
+  fromTlog,
   fromSmtrack,
   type OverviewDevice,
 } from '@/lib/products/overview'
@@ -40,7 +40,7 @@ export function useOverviewDevices(): ProductDevices[] {
     enabled: isProductEnabled('legacy'),
     refetchInterval: LEGACY_REFRESH_MS,
   })
-  const mcold = useMcoldDevices({ enabled: isProductEnabled('mcold') })
+  const tlog = useTlogDevices({ enabled: isProductEnabled('tlog') })
 
   const all: ProductDevices[] = [
     {
@@ -58,10 +58,10 @@ export function useOverviewDevices(): ProductDevices[] {
       truncated: legacy.data?.truncated ?? false,
     },
     {
-      product: 'mcold',
-      devices: mcold.data?.map((device) => fromMcold(device)) ?? [],
-      isLoading: mcold.isLoading,
-      isError: mcold.isError,
+      product: 'tlog',
+      devices: tlog.data?.map((device) => fromTlog(device)) ?? [],
+      isLoading: tlog.isLoading,
+      isError: tlog.isError,
       truncated: false,
     },
   ]

@@ -33,7 +33,7 @@ export default defineConfig({
     // e2e รันแบบเปิดครบทุกระบบ ส่วน legacy ชี้ host ปลอมแล้ว mock ในเทส
     // (เซิร์ฟเวอร์ dev ที่เปิดค้างไว้จะถูกใช้ซ้ำพร้อม env ของมันเอง — ปิดก่อนรัน)
     env: {
-      NEXT_PUBLIC_ENABLED_PRODUCTS: 'smtrack,legacy,mcold',
+      NEXT_PUBLIC_ENABLED_PRODUCTS: 'smtrack,legacy,tlog',
       NEXT_PUBLIC_LEGACY_API_BASE_URL: 'http://legacy.test.invalid',
     },
   },

@@ -1,5 +1,5 @@
 import { PendingApprovalGate } from '@/components/features/auth/PendingApprovalGate'
-import { McoldStreamProvider } from '@/components/features/mcold/McoldStreamProvider'
+import { TlogStreamProvider } from '@/components/features/tlog/TlogStreamProvider'
 import { RealtimeFeedProvider } from '@/components/features/smtrack/realtime/RealtimeFeedProvider'
 import { NotificationToastEmitter } from '@/components/features/smtrack/notifications/NotificationToastEmitter'
 import { Sidebar } from '@/components/layout/Sidebar'
@@ -13,7 +13,7 @@ export default function MainLayout({
   return (
     <RealtimeFeedProvider>
       <NotificationToastEmitter />
-      <McoldStreamProvider>
+      <TlogStreamProvider>
         <div className="drawer lg:drawer-open">
           <input id="main-drawer" type="checkbox" className="drawer-toggle" />
           <div className="app-surface drawer-content flex min-h-screen flex-col">
@@ -33,7 +33,7 @@ export default function MainLayout({
             <Sidebar />
           </div>
         </div>
-      </McoldStreamProvider>
+      </TlogStreamProvider>
     </RealtimeFeedProvider>
   )
 }

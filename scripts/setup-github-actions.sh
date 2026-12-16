@@ -29,7 +29,7 @@ VARIABLES=(
   "NEXT_PUBLIC_AUTH_API_BASE_URL=https://api.siamatic.work/auth"
   "NEXT_PUBLIC_AUTH_SYNC_ACTIVE=true"
   "NEXT_PUBLIC_DEVICE_IMAGE_BASE_URL=https://files.siamatic.work/media"
-  "NEXT_PUBLIC_ENABLED_PRODUCTS=smtrack,legacy"
+  "NEXT_PUBLIC_ENABLED_PRODUCTS=smtrack,legacy,tlog"
   "NEXT_PUBLIC_LEGACY_API_BASE_URL=https://api.siamatic.work/legacy"
   "NEXT_PUBLIC_LEGACY_WRITES_ENABLED=false"
 )

@@ -9,7 +9,7 @@
 
 `.gitignore` มี `.env*` จึง **`.env.example` ไม่เคยถูก commit** คนอื่นไม่เห็นรายการ env
 `NEXT_PUBLIC_DEVICE_IMAGE_BASE_URL` ไม่ได้ตั้งทั้งใน `.env.local` และ `Dockerfile` รูปตำแหน่งติดตั้งจึงน่าจะไม่ขึ้น
-env ที่ต้องมีตอน deploy: `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_AUTH_API_BASE_URL`, `NEXT_PUBLIC_AUTH_SYNC_ACTIVE`, `NEXT_PUBLIC_ENABLED_PRODUCTS`, `NEXT_PUBLIC_LEGACY_API_BASE_URL`, `NEXT_PUBLIC_LEGACY_WRITES_ENABLED` (build) และ `MCOLD_API_BASE_URL` (ตอนรัน)
+env ที่ต้องมีตอน deploy: `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_AUTH_API_BASE_URL`, `NEXT_PUBLIC_AUTH_SYNC_ACTIVE`, `NEXT_PUBLIC_ENABLED_PRODUCTS`, `NEXT_PUBLIC_LEGACY_API_BASE_URL`, `NEXT_PUBLIC_LEGACY_WRITES_ENABLED` (build) และ `TLOG_API_BASE_URL` (ตอนรัน)
 
 ## สิ่งที่ต้องทำ
 

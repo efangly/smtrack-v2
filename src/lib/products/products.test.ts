@@ -7,16 +7,16 @@ describe('parseEnabledProducts', () => {
   })
 
   it('keeps the known names in a fixed order', () => {
-    expect(parseEnabledProducts(' mcold, smtrack ,x')).toEqual([
+    expect(parseEnabledProducts(' tlog, smtrack ,x')).toEqual([
       'smtrack',
-      'mcold',
+      'tlog',
     ])
   })
 })
 
 it('namespaces device keys by product', () => {
   expect(deviceKey('legacy', 'A1')).toBe('legacy:A1')
-  expect(deviceKey('mcold', 'A1')).toBe('mcold:A1')
+  expect(deviceKey('tlog', 'A1')).toBe('tlog:A1')
 })
 
 it('encodes the static name into the smtrack device path', () => {

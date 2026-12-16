@@ -9,7 +9,7 @@ import { PRODUCT_LABELS, type ProductId } from '@/lib/products'
 export const PRODUCT_LIST_PATHS: Record<ProductId, string> = {
   smtrack: '/smtrack/devices',
   legacy: '/legacy/devices',
-  mcold: '/mcold/devices',
+  tlog: '/tlog/devices',
 }
 
 export function ProductSummaryCard({ data }: { data: ProductDevices }) {
