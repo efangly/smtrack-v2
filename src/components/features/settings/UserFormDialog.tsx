@@ -17,6 +17,8 @@ import { assignableRoles } from '@/lib/permissions'
 import { useAuthStore } from '@/store/useAuthStore'
 import { roleLabel } from '@/types/auth'
 
+import { TenantProductBadges } from './TenantProductBadges'
+
 export interface UserFormDialogHandle {
   open: (user?: User) => void
 }
@@ -258,6 +260,12 @@ export const UserFormDialog = forwardRef<
                 <span className="mt-1 text-xs text-error empty:hidden">
                   {errors.tenantId?.message}
                 </span>
+                {tenant?.products && (
+                  <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-base-content/60">
+                    ระบบที่ใช้ได้:
+                    <TenantProductBadges products={tenant.products} />
+                  </div>
+                )}
               </div>
             )}
 

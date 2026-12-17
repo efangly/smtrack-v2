@@ -31,6 +31,7 @@ import {
   type TenantFormDialogHandle,
 } from './TenantFormDialog'
 import { TenantMap } from './TenantMap'
+import { TenantProductBadges } from './TenantProductBadges'
 
 type ViewMode = 'table' | 'map'
 
@@ -157,6 +158,7 @@ export function TenantList() {
                   <th>ลำดับ</th>
                   <th>ชื่อ{tenantWord}</th>
                   <th>ประเภท</th>
+                  <th>ระบบที่ใช้</th>
                   <th>จำนวน{departmentWord}</th>
                   <th>ผู้ติดต่อ</th>
                   {canManage && <th className="text-right">การจัดการ</th>}
@@ -168,6 +170,9 @@ export function TenantList() {
                     <td>{tenant.seq}</td>
                     <td className="font-medium">{tenant.name}</td>
                     <td>{tenantKindLabel(tenant.kind)}</td>
+                    <td>
+                      <TenantProductBadges products={tenant.products} />
+                    </td>
                     <td>{tenant.departments?.length ?? 0}</td>
                     {/* ข้อมูลติดต่ออาจมีแค่ชื่อ แค่เบอร์ หรือไม่มีเลย — ประกอบเฉพาะส่วนที่มีจริง
                       ไม่งั้นจะได้ข้อความแปลกๆ อย่าง "- (02 791 4500)" */}

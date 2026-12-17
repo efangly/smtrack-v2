@@ -9,6 +9,7 @@ import {
   NotificationCreatedEventSchema,
   NotificationReadEventSchema,
 } from '@/lib/api/notifications'
+import { useProducts } from '@/hooks/useProducts'
 import { useSseChannels } from '@/hooks/useSse'
 import { useUnreadNotificationCount } from '@/hooks/useNotifications'
 import { useAuthStore } from '@/store/useAuthStore'
@@ -40,15 +41,23 @@ const UNREAD_REFETCH_DELAY_MS = 1000
  */
 export function RealtimeFeedProvider({ children }: { children: ReactNode }) {
   const push = useNotificationFeedStore((state) => state.push)
-  const setUnreadCount = useNotificationFeedStore((state) => state.setUnreadCount)
+  const setUnreadCount = useNotificationFeedStore(
+    (state) => state.setUnreadCount,
+  )
   const setStatus = useNotificationFeedStore((state) => state.setStatus)
   const queryClient = useQueryClient()
+  // tenant ที่ไม่ได้ใช้ SMtrack โดน `/log` ตอบ 403 ทุก request รวมถึง stream
+  const enabled = useProducts().includes('smtrack')
 
   // subscriber ภายนอกต่อ channel — เก็บใน ref เพราะเปลี่ยนแปลงระหว่าง render ไม่ควร
   // ทำให้ Provider re-render (การ re-render จริงมาจาก optionalChannels เท่านั้น)
-  const handlersRef = useRef<Map<RealtimeChannel, Set<RealtimeHandler>>>(new Map())
+  const handlersRef = useRef<Map<RealtimeChannel, Set<RealtimeHandler>>>(
+    new Map(),
+  )
   const refCountsRef = useRef<Map<RealtimeChannel, number>>(new Map())
-  const [optionalChannels, setOptionalChannels] = useState<RealtimeChannel[]>([])
+  const [optionalChannels, setOptionalChannels] = useState<RealtimeChannel[]>(
+    [],
+  )
 
   const subscribe = useCallback(
     (channel: RealtimeChannel, handler: RealtimeHandler) => {
@@ -93,7 +102,8 @@ export function RealtimeFeedProvider({ children }: { children: ReactNode }) {
 
   // seed unreadCount จาก DB ตอนแอปเปิด (persistent) — ก่อนหน้านี้ store เริ่มที่ 0 เสมอ
   // และนับได้แค่ event ที่เข้ามาระหว่างเปิดแอปทิ้งไปตอน refresh
-  const { data: unreadTotal, dataUpdatedAt } = useUnreadNotificationCount()
+  const { data: unreadTotal, dataUpdatedAt } =
+    useUnreadNotificationCount(enabled)
   useEffect(() => {
     // dataUpdatedAt อยู่ใน deps เพราะ refetch ที่ได้เลขเท่าเดิมก็ต้องทับค่าที่ push() บวกไว้
     if (unreadTotal !== undefined) setUnreadCount(unreadTotal)
@@ -122,9 +132,10 @@ export function RealtimeFeedProvider({ children }: { children: ReactNode }) {
   // path ต้องเป็น string ที่ derive จาก "เนื้อ" ของ channel list ไม่ใช่ identity ของ array
   // — useSseChannels ผูก effect ไว้กับ path ตรง ๆ ถ้าเปลี่ยน identity เฉย ๆ จะ reconnect ฟรี
   const path = useMemo(() => {
+    if (!enabled) return null
     const channels = [...ALWAYS_ON_CHANNELS, ...optionalChannels].sort()
     return `/stream?channels=${channels.join(',')}`
-  }, [optionalChannels])
+  }, [enabled, optionalChannels])
 
   // ลงทะเบียน listener ครบทุก channel เสมอ ถึงจะยังไม่ได้ขอ channel นั้นจาก server —
   // eventNames ที่คงที่ทำให้ effect ของ useSseChannels ไม่ reconnect ซ้อนตอน channel

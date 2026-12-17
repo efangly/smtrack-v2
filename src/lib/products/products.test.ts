@@ -1,4 +1,11 @@
-import { deviceKey, parseEnabledProducts, smtrackDevicePath } from '.'
+import {
+  availableProducts,
+  deviceKey,
+  parseEnabledProducts,
+  smtrackDevicePath,
+  tenantsWithProduct,
+  type ProductId,
+} from '.'
 
 describe('parseEnabledProducts', () => {
   it('enables only smtrack by default', () => {
@@ -12,6 +19,37 @@ describe('parseEnabledProducts', () => {
       'tlog',
     ])
   })
+})
+
+describe('availableProducts', () => {
+  const all: ProductId[] = ['smtrack', 'legacy', 'tlog']
+
+  it('is what both the deployment and the tenant have', () => {
+    expect(availableProducts({ products: ['tlog', 'smtrack'] }, all)).toEqual([
+      'smtrack',
+      'tlog',
+    ])
+    expect(availableProducts({ products: ['legacy'] }, ['smtrack'])).toEqual([])
+    expect(availableProducts({ products: [] }, all)).toEqual([])
+  })
+
+  it('follows the deployment when the token has no products claim', () => {
+    expect(availableProducts({}, all)).toEqual(all)
+    expect(availableProducts(null, all)).toEqual(all)
+  })
+})
+
+it('offers only tenants with the product, plus the one already chosen', () => {
+  const tenants = [
+    { id: 'a', products: ['smtrack'] },
+    { id: 'b', products: ['tlog'] },
+    { id: 'c', products: [] },
+    { id: 'old-auth' },
+  ]
+  const ids = (keep?: string) =>
+    tenantsWithProduct(tenants, 'smtrack', keep).map((tenant) => tenant.id)
+  expect(ids()).toEqual(['a', 'old-auth'])
+  expect(ids('c')).toEqual(['a', 'c', 'old-auth'])
 })
 
 it('namespaces device keys by product', () => {

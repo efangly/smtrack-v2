@@ -32,6 +32,8 @@ export interface UserJwtPayload {
   tenantKind: TenantKind | ''
   departmentIds: string[]
   permissions: string[]
+  /** product ที่เปิดใช้ได้ — ไม่มีเมื่อ auth service ยังไม่ได้ deploy รุ่นที่ออก claim นี้ */
+  products?: string[]
   exp?: number
 }
 
@@ -58,6 +60,7 @@ export interface LoginResult {
   tier: Tier
   tenantKind: TenantKind | ''
   permissions: string[]
+  products?: string[]
   pic: string | null
 }
 

@@ -47,6 +47,30 @@ export function isProductEnabled(product: ProductId): boolean {
   return ENABLED_PRODUCTS.includes(product)
 }
 
+/**
+ * ระบบที่ผู้ใช้เข้าได้ = ที่ deployment เปิด ∩ claim `products` ของ tenant
+ * ไม่มี claim (auth รุ่นเก่า) = ดูแค่ deployment — backend ของแต่ละระบบเป็นด่านจริง
+ */
+export function availableProducts(
+  user: { products?: string[] } | null | undefined,
+  enabled: ProductId[] = ENABLED_PRODUCTS,
+): ProductId[] {
+  const granted = user?.products
+  return granted ? enabled.filter((id) => granted.includes(id)) : enabled
+}
+
+/** tenant ที่เปิดใช้ระบบนี้ — `keepId` คงตัวที่เลือกอยู่แล้วไว้แม้ถูกปิดไปภายหลัง */
+export function tenantsWithProduct<
+  T extends { id: string; products?: string[] },
+>(tenants: T[], product: ProductId, keepId?: string | null): T[] {
+  return tenants.filter(
+    (tenant) =>
+      !tenant.products ||
+      tenant.products.includes(product) ||
+      tenant.id === keepId,
+  )
+}
+
 export function legacyDevicePath(sn: string): string {
   return `/legacy/devices/${encodeURIComponent(sn)}`
 }

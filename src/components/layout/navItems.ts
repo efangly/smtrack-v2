@@ -34,6 +34,8 @@ export interface NavItem {
   word?: 'tenant'
   /** เมนูย่อยที่กางอยู่ใต้เมนูนี้ */
   children?: NavItem[]
+  /** หน้าของระบบเดียว — ซ่อนเมื่อผู้ใช้เข้าระบบนั้นไม่ได้ */
+  product?: ProductId
   /** ถ้ากำหนดไว้ เมนูจะโชว์เฉพาะผู้ใช้ที่ผ่านเงื่อนไข (ไม่กำหนด = ทุกคนเห็น) */
   can?: (user: PermissionSubject) => boolean
 }
@@ -93,11 +95,11 @@ const PRODUCT_NAV_ITEMS: Record<ProductId, NavItem[]> = {
   ],
 }
 
-/** กลุ่มเมนูหลัก: ภาพรวม แล้วตามด้วยหนึ่งกลุ่มต่อระบบที่เปิดใช้และมีหน้าแล้ว */
-export function getNavGroups(enabled: ProductId[]): NavGroup[] {
+/** กลุ่มเมนูหลัก: ภาพรวม แล้วตามด้วยหนึ่งกลุ่มต่อระบบที่ผู้ใช้เข้าได้ */
+export function getNavGroups(products: ProductId[]): NavGroup[] {
   return [
     { title: 'เมนูหลัก', items: [OVERVIEW_ITEM] },
-    ...enabled.map((product) => ({
+    ...products.map((product) => ({
       title: PRODUCT_LABELS[product],
       items: PRODUCT_NAV_ITEMS[product],
     })),
@@ -132,18 +134,21 @@ export const SETTINGS_ITEM: NavItem = {
       href: '/settings/devices',
       label: 'จัดการอุปกรณ์',
       icon: Cpu,
+      product: 'smtrack',
       can: canManageDevices,
     },
     {
       href: '/settings/firmware',
       label: 'เฟิร์มแวร์',
       icon: UploadCloud,
+      product: 'smtrack',
       can: canManageDevices,
     },
     {
       href: '/settings/backup',
       label: 'Backup / Archive',
       icon: Archive,
+      product: 'smtrack',
       can: canManageService,
     },
   ],

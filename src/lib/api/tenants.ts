@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { authApiClient } from '@/lib/apiClient'
 import { hasFile, toFormData } from '@/lib/api/formData'
+import type { ProductId } from '@/lib/products'
 
 /** คำเรียก tenant/department ของแต่ละ kind เช่น `labels.department.th` = "วอร์ด" */
 export const LabelsSchema = z.record(
@@ -26,6 +27,8 @@ export const TenantSchema = z.object({
   kind: z.string(),
   pic: z.string().nullable(),
   labels: LabelsSchema.nullish(),
+  /** product ที่เปิดใช้ — ไม่มีเมื่อ auth service เป็นรุ่นก่อนมี field นี้ */
+  products: z.array(z.string()).optional(),
   address: z.string().nullish(),
   tel: z.string().nullish(),
   contactName: z.string().nullish(),
@@ -197,6 +200,18 @@ export async function updateTenantLabels(
   const { data } = await authApiClient.put(
     `/tenant/${encodeURIComponent(id)}/labels`,
     { labels },
+  )
+  return TenantSchema.parse(data)
+}
+
+/** แทนที่ทั้งชุด — SUPER, SERVICE เท่านั้น ผู้ใช้เห็นผลเมื่อ refresh token ครั้งถัดไป */
+export async function updateTenantProducts(
+  id: string,
+  products: ProductId[],
+): Promise<Tenant> {
+  const { data } = await authApiClient.put(
+    `/tenant/${encodeURIComponent(id)}/products`,
+    { products },
   )
   return TenantSchema.parse(data)
 }

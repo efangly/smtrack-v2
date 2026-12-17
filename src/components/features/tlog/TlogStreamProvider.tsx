@@ -2,8 +2,8 @@
 
 import { useEffect, type ReactNode } from 'react'
 
+import { useProducts } from '@/hooks/useProducts'
 import { useTlogStream } from '@/hooks/useTlogStream'
-import { isProductEnabled } from '@/lib/products'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useTlogAlarmStore } from '@/store/useTlogAlarmStore'
 
@@ -22,9 +22,10 @@ function TlogStream() {
 }
 
 export function TlogStreamProvider({ children }: { children: ReactNode }) {
+  const hasTlog = useProducts().includes('tlog')
   return (
     <>
-      {isProductEnabled('tlog') && <TlogStream />}
+      {hasTlog && <TlogStream />}
       {children}
     </>
   )

@@ -3,6 +3,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 
 import { useRealtimeChannel } from '@/hooks/useRealtimeChannel'
+import { useAuthStore } from '@/store/useAuthStore'
+import type { UserJwtPayload } from '@/types/auth'
 
 import { RealtimeFeedProvider } from './RealtimeFeedProvider'
 
@@ -82,6 +84,17 @@ describe('RealtimeFeedProvider', () => {
     // (ยังไม่ถูก close) ต้องมีตัวเดียว ไม่งั้นคือกินโควตา connection ของ browser ซ้ำ
     const open = MockEventSource.instances.filter((i) => !i.closed)
     expect(open).toHaveLength(1)
+  })
+
+  it('ไม่เปิด EventSource เมื่อ tenant ไม่ได้เปิดใช้ smtrack', () => {
+    useAuthStore.setState({
+      payload: { products: ['tlog'] } as UserJwtPayload,
+    })
+    render(<div />, { wrapper: makeWrapper() })
+    expect(MockEventSource.instances).toHaveLength(0)
+
+    act(() => useAuthStore.setState({ payload: null }))
+    expect(MockEventSource.instances).toHaveLength(1)
   })
 
   it('ขอ channel telemetry เฉพาะตอนมี subscriber', () => {

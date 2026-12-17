@@ -38,9 +38,11 @@ export function useSse<T>(
  * เมื่อ connection หลุด จะ retry ใหม่อัตโนมัติด้วย exponential backoff (มี jitter,
  * ไม่มี cap จำนวนครั้ง) แทนที่จะพึ่ง browser auto-reconnect เฉย ๆ — และ build
  * URL/token ใหม่ทุกครั้งที่ retry เผื่อ token ถูก refresh ระหว่างที่หลุดอยู่
+ *
+ * `path` เป็น null = ไม่เปิด connection
  */
 export function useSseChannels(
-  path: string,
+  path: string | null,
   handlers: Record<string, (data: unknown) => void>,
 ) {
   const handlersRef = useRef(handlers)
@@ -61,12 +63,16 @@ export function useSseChannels(
   )
 
   useEffect(() => {
+    if (path === null) return
     let cancelled = false
     let retryTimer: ReturnType<typeof setTimeout> | null = null
     let attempt = 0
     let activeConnection: {
       source: EventSource
-      listeners: { name: string; handleEvent: (event: MessageEvent<string>) => void }[]
+      listeners: {
+        name: string
+        handleEvent: (event: MessageEvent<string>) => void
+      }[]
       handleOpen: () => void
       handleError: () => void
     } | null = null

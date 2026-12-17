@@ -22,6 +22,7 @@ import {
   useTenantWords,
 } from '@/hooks/useTenants'
 import { resolveDeviceImageUrl } from '@/lib/imageUrl'
+import { tenantsWithProduct } from '@/lib/products'
 
 export interface DeviceFormDialogHandle {
   open: (device?: Device) => void
@@ -66,8 +67,11 @@ export const DeviceFormDialog = forwardRef<
   const { tenantWord, departmentWord } = useTenantWords(selectedTenant)
 
   const tenantSelectOptions = useMemo(
-    () => tenants.map((tenant) => ({ value: tenant.id, label: tenant.name })),
-    [tenants],
+    () =>
+      tenantsWithProduct(tenants, 'smtrack', editing?.tenantId).map(
+        (tenant) => ({ value: tenant.id, label: tenant.name }),
+      ),
+    [tenants, editing?.tenantId],
   )
   // backend ไม่ตรวจว่า department อยู่ใน tenant ที่เลือก ฟอร์มจึงต้องกรองเอง
   const departmentSelectOptions = useMemo(
@@ -89,7 +93,8 @@ export const DeviceFormDialog = forwardRef<
     open: (device) => {
       setEditing(device ?? null)
       // ผู้ใช้ที่เห็น tenant เดียวไม่ต้องเลือกเอง
-      const onlyTenant = tenants.length === 1 ? tenants[0] : undefined
+      const choices = tenantsWithProduct(tenants, 'smtrack')
+      const onlyTenant = choices.length === 1 ? choices[0] : undefined
 
       reset(
         device

@@ -167,6 +167,15 @@ npm test
 - หน้าของแต่ละระบบอยู่ใต้ `/<product>/...` และ component ใน `components/features/<product>/` — `/notifications`, `/repairs`, `/warranty` เป็นของ SMtrack แต่ยังอยู่ที่ root ส่วน `/devices/*` เดิม redirect ใน `next.config.ts`
 - เพิ่มหน้าให้ระบบใหม่: ใส่เมนูใน `PRODUCT_NAV_ITEMS` (`navItems.ts`) และให้ layout ของ route เรียก `notFound()` เมื่อระบบไม่ได้เปิด
 
+### ระบบที่ tenant ใช้ได้ (claim `products`)
+
+- แต่ละ tenant เปิดใช้ระบบไม่เท่ากัน ตั้งที่ auth และมากับ token — component ฝั่ง client ต้องใช้ `useProducts()` (env ∩ claim, ว่างก่อน hydrate) ห้ามใช้ `ENABLED_PRODUCTS` / `isProductEnabled` ตรง ๆ ยกเว้น `notFound()` ใน layout
+- หน้าของระบบใดต้องอยู่ใต้ `ProductGuard` (`components/features/auth/`) รวม `/notifications`, `/repairs`, `/warranty` และ `/settings/{devices,firmware,backup}` ที่เป็นของ smtrack; เมนูในตั้งค่าใช้ `NavItem.product`
+- ไม่มีระบบนั้น = ห้ามยิง API หรือเปิด stream ของมัน (backend ตอบ 403) — `useSseChannels(null)` = ไม่เปิด
+- ไม่มี claim หรือ `Tenant.products` = auth รุ่นเก่า ให้ถือว่าไม่จำกัด ส่วน `[]` = ไม่ได้เปิดสักระบบ
+- ฟอร์มที่เลือก tenant ให้อุปกรณ์ต้องกรองด้วย `tenantsWithProduct()` เพราะ backend ไม่รู้ product ของ tenant ปลายทาง
+- แก้ที่ `TenantProductsSection` ในโมดัลแก้ไข tenant; e2e อยู่ที่ `e2e/tenant-products.spec.ts` (token ปลอม ไม่ต้อง login)
+
 ### ภาพรวมรวมหลายระบบ (`/`)
 
 - เปิดแค่ `smtrack` = หน้าเดิม, เปิดระบบอื่นด้วย = `MultiProductOverview` (`components/features/overview/`)

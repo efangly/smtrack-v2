@@ -5,6 +5,7 @@ import { Menu } from 'lucide-react'
 
 import { NotificationBell } from '@/components/features/smtrack/notifications/NotificationBell'
 import { useHydrated } from '@/hooks/useHydrated'
+import { useProducts } from '@/hooks/useProducts'
 import { useTenantWords } from '@/hooks/useTenants'
 import { useAuthStore } from '@/store/useAuthStore'
 
@@ -16,6 +17,7 @@ export function Topbar() {
   const pathname = usePathname()
   const hydrated = useHydrated()
   const user = useAuthStore((state) => state.payload)
+  const hasSmtrack = useProducts().includes('smtrack')
   const { tenantWord } = useTenantWords(undefined, hydrated && !!user)
   const item = getNavItem(pathname)
   const title = item?.word && hydrated ? tenantWord : (item?.label ?? 'SMtrack')
@@ -43,7 +45,7 @@ export function Topbar() {
           </ol>
         </nav>
 
-        <NotificationBell />
+        {hasSmtrack && <NotificationBell />}
         <ThemeToggle />
         <UserMenu />
       </div>

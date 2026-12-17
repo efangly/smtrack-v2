@@ -12,12 +12,12 @@ export default defineConfig({
     { name: 'setup', testMatch: /auth\.setup\.ts/ },
     {
       name: 'chromium',
-      testMatch: /(login|devices)\.spec\.ts/,
+      testMatch: /(login|devices|tenant-products)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'] },
     },
     {
       name: 'chromium-authenticated',
-      testIgnore: /(login|devices)\.spec\.ts|auth\.setup\.ts/,
+      testIgnore: /(login|devices|tenant-products)\.spec\.ts|auth\.setup\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         storageState: 'e2e/.auth/user.json',

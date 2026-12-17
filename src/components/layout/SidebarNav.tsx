@@ -5,8 +5,8 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
 import { useHydrated } from '@/hooks/useHydrated'
+import { useProducts } from '@/hooks/useProducts'
 import { useTenantWords } from '@/hooks/useTenants'
-import { ENABLED_PRODUCTS } from '@/lib/products'
 import { useAuthStore } from '@/store/useAuthStore'
 
 import { getNavGroups, SETTINGS_ITEM } from './navItems'
@@ -21,6 +21,7 @@ export function SidebarNav() {
   const pathname = usePathname()
   const hydrated = useHydrated()
   const user = useAuthStore((state) => state.payload)
+  const products = useProducts()
   const { tenantWord } = useTenantWords(undefined, hydrated && !!user)
   const SettingsIcon = SETTINGS_ITEM.icon
 
@@ -29,14 +30,16 @@ export function SidebarNav() {
 
   // ก่อน hydrate ยังไม่รู้สิทธิ์ (token อ่านจาก localStorage) — โชว์เฉพาะเมนูที่ทุกคน
   // เห็นได้ ไม่งั้น markup ฝั่ง server กับ client จะไม่ตรงกัน
-  const navGroups = getNavGroups(ENABLED_PRODUCTS).map((group) => ({
+  const navGroups = getNavGroups(products).map((group) => ({
     ...group,
     items: group.items.filter(
       (item) => !item.can || (hydrated && item.can(user)),
     ),
   }))
   const settingsChildren = (SETTINGS_ITEM.children ?? []).filter(
-    (child) => !child.can || (hydrated && child.can(user)),
+    (child) =>
+      (!child.can || (hydrated && child.can(user))) &&
+      (!child.product || products.includes(child.product)),
   )
 
   return (

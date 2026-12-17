@@ -14,6 +14,7 @@ import {
   useTenantWords,
 } from '@/hooks/useTenants'
 import type { LegacyDevice } from '@/lib/api/legacy/devices'
+import { tenantsWithProduct } from '@/lib/products'
 
 import {
   toChanges,
@@ -132,7 +133,11 @@ export const LegacyDeviceFormDialog = forwardRef<LegacyDeviceFormDialogHandle>(
                     <SearchableSelect
                       ariaLabel={`เลือก${tenantWord}`}
                       placeholder={`เลือก${tenantWord}`}
-                      options={tenants.map((item) => ({
+                      options={tenantsWithProduct(
+                        tenants,
+                        'legacy',
+                        editing?.hospital,
+                      ).map((item) => ({
                         value: item.id,
                         label: item.name,
                       }))}

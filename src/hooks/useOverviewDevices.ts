@@ -2,10 +2,11 @@
 
 import { useQuery } from '@tanstack/react-query'
 
+import { useProducts } from '@/hooks/useProducts'
 import { useTlogDevices } from '@/hooks/useTlogQueries'
 import { getDevices } from '@/lib/api/devices'
 import { getAllLegacyDevices } from '@/lib/api/legacy/devices'
-import { isProductEnabled, type ProductId } from '@/lib/products'
+import type { ProductId } from '@/lib/products'
 import {
   fromLegacy,
   fromTlog,
@@ -27,20 +28,21 @@ export interface ProductDevices {
 
 /** query แยกต่อระบบ — ระบบหนึ่งล่มไม่กระทบระบบอื่น */
 export function useOverviewDevices(): ProductDevices[] {
+  const products = useProducts()
   // key เดียวกับ useDevices() จึงได้ patch สถานะจาก SSE ด้วย
   const smtrack = useQuery({
     queryKey: ['devices', {}],
     queryFn: () => getDevices(),
-    enabled: isProductEnabled('smtrack'),
+    enabled: products.includes('smtrack'),
     refetchInterval: 120_000,
   })
   const legacy = useQuery({
     queryKey: ['legacy', 'devices', 'all'],
     queryFn: getAllLegacyDevices,
-    enabled: isProductEnabled('legacy'),
+    enabled: products.includes('legacy'),
     refetchInterval: LEGACY_REFRESH_MS,
   })
-  const tlog = useTlogDevices({ enabled: isProductEnabled('tlog') })
+  const tlog = useTlogDevices({ enabled: products.includes('tlog') })
 
   const all: ProductDevices[] = [
     {
@@ -65,5 +67,5 @@ export function useOverviewDevices(): ProductDevices[] {
       truncated: false,
     },
   ]
-  return all.filter((item) => isProductEnabled(item.product))
+  return all.filter((item) => products.includes(item.product))
 }

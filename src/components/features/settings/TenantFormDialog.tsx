@@ -12,6 +12,7 @@ import {
 
 import { TenantDepartmentsSection } from './TenantDepartmentsSection'
 import { TenantLabelsSection } from './TenantLabelsSection'
+import { TenantProductsSection } from './TenantProductsSection'
 
 export interface TenantFormDialogHandle {
   open: (tenant?: Tenant) => void
@@ -177,8 +178,19 @@ export const TenantFormDialog = forwardRef<
             </div>
           </div>
 
+          {!editingId && (
+            <p className="text-xs text-base-content/60">
+              หลังบันทึก ให้เปิดแก้ไขอีกครั้งเพื่อเลือกระบบที่ใช้
+              ก่อนหน้านั้นผู้ใช้จะยังเข้าระบบใดไม่ได้
+            </p>
+          )}
+
           {editingId && (
             <>
+              <TenantProductsSection
+                key={`products-${editingId}-${openCount}`}
+                tenantId={editingId}
+              />
               <TenantLabelsSection
                 key={`${editingId}-${openCount}`}
                 tenantId={editingId}

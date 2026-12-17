@@ -155,7 +155,7 @@ wiki ที่ `v2/docs` ระบุ 3 product ที่ dashboard ต้อง
 - ปล่อยจริงพร้อม cutover auth เท่านั้น dashboard รุ่นนี้ใช้กับ auth v1 (production ปัจจุบัน) ไม่ได้
 
 ## ข้อสมมติ (แย้งได้)
-- ทุกผู้ใช้เห็นเมนูทั้ง 3 ระบบ (auth ยังไม่มีข้อมูลว่า tenant ใช้ product ไหน) ระบบที่ไม่มีอุปกรณ์แสดงหน้าว่าง
+- ~~ทุกผู้ใช้เห็นเมนูทั้ง 3 ระบบ~~ เปลี่ยนแล้ว: เห็นเฉพาะระบบใน claim `products` ([แผน](tenant-products.md))
 - ยังไม่ทำ partner API keys และ push notification
 
 ## สถานะ

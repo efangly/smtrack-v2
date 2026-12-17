@@ -13,10 +13,12 @@ import {
   deleteTenant,
   updateTenant,
   updateTenantLabels,
+  updateTenantProducts,
   type Labels,
   type TenantInput,
 } from '@/lib/api/tenants'
 import { ApiError } from '@/lib/apiClient'
+import type { ProductId } from '@/lib/products'
 
 /** ข้อมูล tenant และ department มาจาก query เดียวกัน จึง invalidate ที่เดียว */
 function useDirectoryMutation<TVariables>(
@@ -51,6 +53,14 @@ export function useSaveTenantLabels(tenantId: string) {
     (labels: Labels) => updateTenantLabels(tenantId, labels),
     'บันทึกคำเรียกสำเร็จ',
     'บันทึกคำเรียกไม่สำเร็จ',
+  )
+}
+
+export function useSaveTenantProducts(tenantId: string) {
+  return useDirectoryMutation(
+    (products: ProductId[]) => updateTenantProducts(tenantId, products),
+    'บันทึกระบบที่ใช้สำเร็จ',
+    'บันทึกระบบที่ใช้ไม่สำเร็จ',
   )
 }
 

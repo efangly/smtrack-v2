@@ -3,12 +3,13 @@
 import { NotificationCategoryStatsRow } from '@/components/features/smtrack/devices/NotificationCategoryStatsRow'
 import { Card } from '@/components/ui/Card'
 import { useOverviewDevices } from '@/hooks/useOverviewDevices'
-import { isProductEnabled } from '@/lib/products'
+import { useProducts } from '@/hooks/useProducts'
 
 import { OverviewDeviceTable } from './OverviewDeviceTable'
 import { ProductSummaryCard } from './ProductSummaryCard'
 
 export function MultiProductOverview() {
+  const hasSmtrack = useProducts().includes('smtrack')
   const sources = useOverviewDevices()
 
   return (
@@ -18,7 +19,7 @@ export function MultiProductOverview() {
           <ProductSummaryCard key={source.product} data={source} />
         ))}
       </div>
-      {isProductEnabled('smtrack') && <NotificationCategoryStatsRow />}
+      {hasSmtrack && <NotificationCategoryStatsRow />}
       <Card title="อุปกรณ์ทุกระบบ" description="รายการที่ผิดปกติขึ้นก่อน">
         <OverviewDeviceTable sources={sources} />
       </Card>

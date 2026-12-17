@@ -108,7 +108,7 @@ test('overview combines the systems and links to each device', async ({
     ).toBeVisible()
   }
 
-  await page.getByLabel('ค้นหาอุปกรณ์ทุกระบบ').fill('E2E')
+  await page.getByLabel('ค้นหาอุปกรณ์ทุกระบบ').fill('-E2E')
   const table = page.getByRole('table')
   await expect(table.getByRole('row')).toHaveCount(3)
   await expect(table.getByText('9.50°C')).toBeVisible()
@@ -124,7 +124,7 @@ test('one system failing does not take the overview down', async ({ page }) => {
   await page.goto('/')
 
   await expect(page.getByText('ข้อมูลไม่ครบ')).toBeVisible({ timeout: 20_000 })
-  await page.getByLabel('ค้นหาอุปกรณ์ทุกระบบ').fill('E2E')
+  await page.getByLabel('ค้นหาอุปกรณ์ทุกระบบ').fill('-E2E')
   await expect(
     page.getByRole('table').getByRole('link', { name: 'กล่องขนส่ง' }),
   ).toBeVisible()

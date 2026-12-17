@@ -32,8 +32,9 @@ export function useAllNotifications(
 // ค่า unread ที่ persistent (isRead=false ใน DB) — ใช้ seed useNotificationFeedStore
 // ตอนแอปเปิดขึ้นมา (ดู RealtimeFeedProvider) ต่างจาก unreadCount ในตัว store เองที่
 // เป็นแค่ session counter จนกว่าจะ seed
-export function useUnreadNotificationCount() {
+export function useUnreadNotificationCount(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ['notifications', 'unread-count'],
     queryFn: getUnreadNotificationCount,
     staleTime: 30_000,
@@ -41,14 +42,18 @@ export function useUnreadNotificationCount() {
 }
 
 export function useMarkAllNotificationsRead() {
-  const setUnreadCount = useNotificationFeedStore((state) => state.setUnreadCount)
+  const setUnreadCount = useNotificationFeedStore(
+    (state) => state.setUnreadCount,
+  )
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: markAllNotificationsRead,
     onSuccess: () => {
       // ค่าที่แม่นยำจริง ๆ จะตามมาจาก SSE action:'read-all' — ตั้ง 0 ไปก่อนกัน UI ค้าง
       setUnreadCount(0)
-      queryClient.invalidateQueries({ queryKey: ['notifications', 'unread-count'] })
+      queryClient.invalidateQueries({
+        queryKey: ['notifications', 'unread-count'],
+      })
     },
   })
 }
@@ -58,7 +63,9 @@ export function useMarkNotificationRead() {
   return useMutation({
     mutationFn: (id: string) => markNotificationRead(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notifications', 'unread-count'] })
+      queryClient.invalidateQueries({
+        queryKey: ['notifications', 'unread-count'],
+      })
     },
   })
 }
