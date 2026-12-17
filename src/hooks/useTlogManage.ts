@@ -4,8 +4,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 
 import {
-  createTlogFirmware,
+  clearTlogHotfix,
   deleteTlogDevice,
+  deleteTlogFirmware,
   getTlogConfig,
   getTlogConfigHistory,
   getTlogFirmwares,
@@ -13,6 +14,7 @@ import {
   registerTlogDevice,
   startTlogOta,
   updateTlogDevice,
+  uploadTlogFirmware,
   type TlogDeviceFields,
 } from '@/lib/api/tlog/manage'
 
@@ -74,8 +76,16 @@ export function useDeleteTlogDevice() {
   return useTlogMutation(deleteTlogDevice, 'ลบอุปกรณ์แล้ว')
 }
 
-export function useCreateTlogFirmware() {
-  return useTlogMutation(createTlogFirmware, 'เพิ่มเฟิร์มแวร์แล้ว')
+export function useUploadTlogFirmware() {
+  return useTlogMutation(uploadTlogFirmware, 'อัปโหลดเฟิร์มแวร์แล้ว')
+}
+
+export function useDeleteTlogFirmware() {
+  return useTlogMutation(deleteTlogFirmware, 'ลบเฟิร์มแวร์แล้ว')
+}
+
+export function useClearTlogHotfix() {
+  return useTlogMutation(clearTlogHotfix, 'ยกเลิก hotfix แล้ว')
 }
 
 export function useStartTlogOta() {

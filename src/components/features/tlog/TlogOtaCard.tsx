@@ -8,10 +8,12 @@ import {
   type ConfirmDialogHandle,
 } from '@/components/ui/ConfirmDialog'
 import {
+  useClearTlogHotfix,
   useTlogFirmwares,
   useTlogOta,
   useStartTlogOta,
 } from '@/hooks/useTlogManage'
+import { firmwaresFor } from '@/lib/api/tlog/firmware'
 import { formatDateTime } from '@/lib/utils'
 
 export const OTA_STATE_LABELS: Record<string, string> = {
@@ -37,7 +39,11 @@ export function TlogOtaCard({
   const start = useStartTlogOta()
   const [selected, setSelected] = useState('')
   const confirmRef = useRef<ConfirmDialogHandle>(null)
-  const firmware = firmwares.data?.find((item) => String(item.id) === selected)
+  const options = firmwaresFor(sn, firmwares.data ?? [])
+  const firmware = options.find((item) => String(item.id) === selected)
+  const hotfix = options.find((item) => item.sn)
+  const clearHotfix = useClearTlogHotfix()
+  const clearRef = useRef<ConfirmDialogHandle>(null)
 
   return (
     <Card
@@ -72,9 +78,9 @@ export function TlogOtaCard({
           onChange={(event) => setSelected(event.target.value)}
         >
           <option value="">เลือกเฟิร์มแวร์</option>
-          {firmwares.data?.map((item) => (
+          {options.map((item) => (
             <option key={item.id} value={item.id}>
-              {item.version} ({item.filename})
+              {item.version} ({item.filename}){item.sn ? ' · hotfix' : ''}
             </option>
           ))}
         </select>
@@ -86,7 +92,24 @@ export function TlogOtaCard({
         >
           สั่งอัปเดต
         </button>
+        {hotfix && (
+          <button
+            type="button"
+            className="btn btn-sm btn-ghost"
+            disabled={clearHotfix.isPending}
+            onClick={() => clearRef.current?.showModal()}
+          >
+            ยกเลิก hotfix
+          </button>
+        )}
       </div>
+      <ConfirmDialog
+        ref={clearRef}
+        title="ยืนยันยกเลิก hotfix"
+        description={`${sn} จะกลับไปใช้รุ่นทั่วไปแทน hotfix ${hotfix?.version ?? ''}`}
+        confirmLabel="ยกเลิก hotfix"
+        onConfirm={() => clearHotfix.mutate(sn)}
+      />
       <ConfirmDialog
         ref={confirmRef}
         title="ยืนยันอัปเดตเฟิร์มแวร์"

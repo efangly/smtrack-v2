@@ -1,9 +1,7 @@
 import type { Tier, UserJwtPayload } from '@/types/auth'
 
 export type PermissionSubject =
-  | Pick<UserJwtPayload, 'role' | 'tier'>
-  | null
-  | undefined
+  Pick<UserJwtPayload, 'role' | 'tier'> | null | undefined
 
 // สอง service ตัดสินสิทธิ์ไม่เหมือนกัน (wiki `auth.md`):
 // - log service (`/log`) ดูที่ **ชื่อ role** — role ที่กำหนดเองถือเป็นผู้ใช้ทั่วไป
@@ -38,6 +36,11 @@ export function canManageService(user: PermissionSubject): boolean {
  */
 export function canManageTlog(user: PermissionSubject): boolean {
   return hasRole(user, ['SUPER', 'ADMIN'])
+}
+
+/** เฟิร์มแวร์ tlog ใช้ร่วมกันทุกองค์กร อัปโหลด/ลบได้เฉพาะ SUPER */
+export function canPublishTlogFirmware(user: PermissionSubject): boolean {
+  return hasRole(user, ['SUPER'])
 }
 
 export function canManageUsers(user: PermissionSubject): boolean {
@@ -91,10 +94,7 @@ export function roleTier(role: string, catalogue: RoleTier[]): Tier {
   return platform ?? catalogue.find((d) => d.name === role)?.tier ?? 'ADMIN'
 }
 
-export function canAssignTier(
-  user: PermissionSubject,
-  target: Tier,
-): boolean {
+export function canAssignTier(user: PermissionSubject, target: Tier): boolean {
   return !!user && ASSIGNABLE_TIERS[user.tier].includes(target)
 }
 

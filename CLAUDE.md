@@ -187,6 +187,7 @@ npm test
 - สถานะติดต่อใช้ `tlogConnectivity(last_seen_at)` **ห้ามใช้ `online`**
 - SSE อ่านด้วย fetch stream (`useTlogStream`) หนึ่ง connection ต่อแท็บ mount ที่ `(main)/layout.tsx` เมื่อเปิด tlog ห้ามเปิดเพิ่ม — ข้อมูลอุปกรณ์อ่านจาก React Query cache ที่ถูก patch, `alarm` และสถานะ stream อ่านจาก `useTlogAlarmStore`
 - การจัดการใช้ `canManageTlog` (SUPER, ADMIN ตาม `JWT_ADMIN_ROLES`), ฝั่ง `foam` ปฏิเสธ field ที่ไม่รู้จักใน body
+- เฟิร์มแวร์: อัปโหลด (multipart `POST /firmwares/upload`)/ลบ ทำได้เฉพาะ SUPER (`canPublishTlogFirmware`) ไฟล์เก็บบน storage โดย `foam` dashboard ไม่ถือ S3 key; ADMIN สั่ง OTA และยกเลิก hotfix ได้
 - ค่าตั้งสร้างฟอร์มจาก `editable` ที่อุปกรณ์รายงาน ล็อก `trip_locked` ระหว่าง trip และส่งเฉพาะค่าที่เปลี่ยน
 - **รหัส Wi-Fi ห้ามผ่าน `useMutation`** (mutation cache เก็บ variables) ให้เรียก `pushTlogConfig` ตรงและล้าง state หลังส่ง
 - broker เก็บ config ล่าสุดฉบับเดียว `foam` จึงรวมคำสั่งที่ยัง `pending` เข้า rev ใหม่และเปลี่ยน rev เก่าเป็น `superseded` (ดู `docs/issues/15-*`)

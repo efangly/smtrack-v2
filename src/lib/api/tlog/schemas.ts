@@ -111,6 +111,10 @@ export const TlogFirmwareSchema = z.object({
   version: z.string(),
   sha256: z.string(),
   uploaded_at: z.string(),
+  // มีเฉพาะ hotfix
+  sn: z.string().optional(),
+  retired: z.boolean().optional(),
+  url: z.string().optional(),
 })
 export type TlogFirmware = z.infer<typeof TlogFirmwareSchema>
 
