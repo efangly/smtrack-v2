@@ -12,6 +12,8 @@ import {
   createTenant,
   deleteTenant,
   updateTenant,
+  updateTenantLabels,
+  type Labels,
   type TenantInput,
 } from '@/lib/api/tenants'
 import { ApiError } from '@/lib/apiClient'
@@ -44,6 +46,14 @@ export function useSaveTenant() {
   )
 }
 
+export function useSaveTenantLabels(tenantId: string) {
+  return useDirectoryMutation(
+    (labels: Labels) => updateTenantLabels(tenantId, labels),
+    'บันทึกคำเรียกสำเร็จ',
+    'บันทึกคำเรียกไม่สำเร็จ',
+  )
+}
+
 export function useDeleteTenant() {
   return useDirectoryMutation(deleteTenant, 'ลบสำเร็จ', 'ลบไม่สำเร็จ')
 }
@@ -51,7 +61,9 @@ export function useDeleteTenant() {
 export function useSaveDepartment(tenantId: string) {
   return useDirectoryMutation(
     ({ id, name }: { id: string | null; name: string }) =>
-      id ? updateDepartment(id, { name }) : createDepartment({ tenantId, name }),
+      id
+        ? updateDepartment(id, { name })
+        : createDepartment({ tenantId, name }),
     'บันทึกสำเร็จ',
     'บันทึกไม่สำเร็จ',
   )

@@ -8,9 +8,12 @@ import {
   useCreateLegacyDevice,
   useUpdateLegacyDevice,
 } from '@/hooks/useLegacyMutations'
-import { sortedDepartments, useTenants } from '@/hooks/useTenants'
+import {
+  sortedDepartments,
+  useTenants,
+  useTenantWords,
+} from '@/hooks/useTenants'
 import type { LegacyDevice } from '@/lib/api/legacy/devices'
-import { tenantLabel } from '@/lib/api/tenants'
 
 import {
   toChanges,
@@ -51,8 +54,7 @@ export const LegacyDeviceFormDialog = forwardRef<LegacyDeviceFormDialogHandle>(
 
     const hospital = useWatch({ control, name: 'hospital' })
     const tenant = tenantById.get(hospital)
-    const tenantWord = tenantLabel(tenant, 'tenant')
-    const departmentWord = tenantLabel(tenant, 'department')
+    const { tenantWord, departmentWord } = useTenantWords(tenant)
 
     useImperativeHandle(ref, () => ({
       open: (device) => {

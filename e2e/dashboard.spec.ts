@@ -14,9 +14,6 @@ test('dashboard overview loads without console errors', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: 'อุปกรณ์ทุกระบบ' }),
   ).toBeVisible()
-  await expect(
-    page.getByRole('heading', { name: 'การแจ้งเตือนล่าสุด' }),
-  ).toBeVisible()
 
   // request ที่ปิดไว้ข้างบนไม่นับเป็นความผิดของหน้า
   expect(

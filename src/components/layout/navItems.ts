@@ -30,6 +30,8 @@ export interface NavItem {
   href: string
   label: string
   icon: LucideIcon
+  /** ชื่อเมนูตาม label profile — `label` เป็นค่าก่อน hydrate */
+  word?: 'tenant'
   /** เมนูย่อยที่กางอยู่ใต้เมนูนี้ */
   children?: NavItem[]
   /** ถ้ากำหนดไว้ เมนูจะโชว์เฉพาะผู้ใช้ที่ผ่านเงื่อนไข (ไม่กำหนด = ทุกคนเห็น) */
@@ -121,7 +123,8 @@ export const SETTINGS_ITEM: NavItem = {
     },
     {
       href: '/settings/tenants',
-      label: 'โรงพยาบาล',
+      label: 'องค์กร',
+      word: 'tenant',
       icon: Building2,
       can: canManageTenants,
     },

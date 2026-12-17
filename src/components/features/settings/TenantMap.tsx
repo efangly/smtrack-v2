@@ -12,7 +12,12 @@ import {
   createCoordinates,
 } from '@vnedyalk0v/react19-simple-maps'
 
-import { tenantKindLabel, tenantLabel, type Tenant } from '@/lib/api/tenants'
+import {
+  commonLabel,
+  tenantKindLabel,
+  tenantLabel,
+  type Tenant,
+} from '@/lib/api/tenants'
 import {
   districtDisplayName,
   districtKey,
@@ -130,6 +135,7 @@ export function TenantMap({
 
   // จับคู่ รพ. แต่ละแห่งเข้ากับจังหวัดด้วย point-in-polygon (ไม่มีฟิลด์จังหวัดเก็บจริง) —
   // รพ. ที่พิกัดว่าง/parse ไม่ได้/ไม่ตกในจังหวัดไหนเลย จะถูกข้ามจากแผนที่ (นับจำนวนไว้แสดง note)
+  const tenantWord = commonLabel(tenants, 'tenant')
   const { tenantsWithLocation, skippedCount } = useMemo(() => {
     if (!provinceFeatures) return { tenantsWithLocation: [], skippedCount: 0 }
 
@@ -487,7 +493,7 @@ export function TenantMap({
                         {displayName}
                         {stats
                           ? ` — ${stats.tenantCount} รพ. · ออนไลน์ ${stats.online}/${stats.total}`
-                          : ' — ไม่มีโรงพยาบาลที่ปักหมุด'}
+                          : ` — ไม่มี${tenantWord}ที่ปักหมุด`}
                       </title>
                     </Geography>
                   )
@@ -553,17 +559,20 @@ export function TenantMap({
       </div>
 
       <p className="text-xs text-base-content/50">
-        แสดง {tenantsWithLocation.length} จาก {tenants.length} โรงพยาบาลบนแผนที่
+        แสดง {tenantsWithLocation.length} จาก {tenants.length} {tenantWord}
+        บนแผนที่
         {skippedCount > 0 &&
           ` (ข้าม ${skippedCount} แห่งที่ยังไม่มีพิกัด หรือพิกัดไม่ตรงกับจังหวัดในระบบ)`}
       </p>
 
       {selectedAreaTenants && (
         <div className="rounded-box border border-base-300 p-3">
-          <h4 className="mb-2 font-semibold">โรงพยาบาลใน{selectedAreaName}</h4>
+          <h4 className="mb-2 font-semibold">
+            {tenantWord}ใน{selectedAreaName}
+          </h4>
           {selectedAreaTenants.length === 0 ? (
             <p className="text-sm text-base-content/60">
-              ไม่มีโรงพยาบาลที่ปักหมุดใน
+              ไม่มี{tenantWord}ที่ปักหมุดใน
               {selectedDistrict ? 'เขต/อำเภอ' : 'จังหวัด'}นี้
             </p>
           ) : (
@@ -647,7 +656,7 @@ export function TenantMap({
                       dialogRef.current?.close()
                     }}
                   >
-                    แก้ไขโรงพยาบาล
+                    แก้ไข{tenantLabel(selectedTenant, 'tenant')}
                   </button>
                 </div>
               )}

@@ -7,7 +7,7 @@ import { Plus, Search } from 'lucide-react'
 import { Pagination } from '@/components/ui/Pagination'
 import { useCanManageTlog } from '@/hooks/useCanManageTlog'
 import { useTlogDevices } from '@/hooks/useTlogQueries'
-import { useTenants } from '@/hooks/useTenants'
+import { useTenants, useTenantWords } from '@/hooks/useTenants'
 import { tlogDevicePath } from '@/lib/products'
 import { formatDateTime } from '@/lib/utils'
 
@@ -20,6 +20,7 @@ import { TlogConnectivityBadge, TlogTemperature } from './TlogReading'
 export function TlogDeviceList() {
   const { data, isLoading } = useTlogDevices()
   const { departmentById } = useTenants()
+  const { departmentWord } = useTenantWords()
   const [keyword, setKeyword] = useState('')
   const [requested, setPage] = useState(1)
   const [limit, setLimit] = useState(10)
@@ -92,7 +93,7 @@ export function TlogDeviceList() {
               <tr>
                 <th>Serial</th>
                 <th>ชื่ออุปกรณ์</th>
-                <th>สังกัด</th>
+                <th>{departmentWord}</th>
                 <th>อุณหภูมิ</th>
                 <th>แบตเตอรี่</th>
                 <th>Trip</th>

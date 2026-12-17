@@ -3,7 +3,7 @@ import { z } from 'zod'
 export const ROLE_LABELS = {
   SUPER: 'ผู้ดูแลระบบสูงสุด',
   SERVICE: 'ฝ่ายบริการ',
-  ADMIN: 'ผู้ดูแลโรงพยาบาล',
+  ADMIN: 'ผู้ดูแลองค์กร',
   USER: 'ผู้ใช้งาน',
   LEGACY_ADMIN: 'ผู้ดูแล (ระบบเดิม)',
   LEGACY_USER: 'ผู้ใช้งาน (ระบบเดิม)',
@@ -20,12 +20,7 @@ export function roleLabel(role: string): string {
 export type Tier = 'SUPER' | 'SERVICE' | 'ADMIN' | 'MEMBER' | 'GUEST'
 
 export type TenantKind =
-  | 'HOSPITAL'
-  | 'LAB'
-  | 'FACTORY'
-  | 'CLINIC'
-  | 'PHARMACY'
-  | 'OTHER'
+  'HOSPITAL' | 'LAB' | 'FACTORY' | 'CLINIC' | 'PHARMACY' | 'OTHER'
 
 /** claim ของ access token จาก auth v2 — ใช้เพื่อแสดง/ซ่อน UI เท่านั้น */
 export interface UserJwtPayload {

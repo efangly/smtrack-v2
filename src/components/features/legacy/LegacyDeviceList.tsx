@@ -10,18 +10,20 @@ import {
 } from '@/components/ui/ConfirmDialog'
 import { Pagination } from '@/components/ui/Pagination'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
-import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { useHydrated } from '@/hooks/useHydrated'
 import { useDeleteLegacyDevice } from '@/hooks/useLegacyMutations'
 import { useLegacyDevices } from '@/hooks/useLegacyQueries'
 import { usePaginationParams } from '@/hooks/usePaginationParams'
-import { sortedDepartments, useTenants } from '@/hooks/useTenants'
+import {
+  sortedDepartments,
+  useTenants,
+  useTenantWords,
+} from '@/hooks/useTenants'
 import { formatLegacyDateTime } from '@/lib/api/legacy/time'
 import {
   LEGACY_WRITES_DISABLED_MESSAGE,
   legacyWritesEnabled,
 } from '@/lib/api/legacy/writes'
-import { tenantLabel } from '@/lib/api/tenants'
 import { canManageService } from '@/lib/permissions'
 import { legacyDevicePath } from '@/lib/products'
 import { useAuthStore } from '@/store/useAuthStore'
@@ -66,10 +68,8 @@ export function LegacyDeviceList() {
   })
 
   const { tenants, tenantById } = useTenants()
-  const { data: me } = useCurrentUser()
   const tenant = tenantById.get(tenantId)
-  const tenantWord = tenantLabel(tenant ?? me?.tenant, 'tenant')
-  const departmentWord = tenantLabel(tenant ?? me?.tenant, 'department')
+  const { tenantWord, departmentWord } = useTenantWords(tenant)
 
   const hydrated = useHydrated()
   const payload = useAuthStore((state) => state.payload)

@@ -6,8 +6,11 @@ import { Controller, useForm, useWatch } from 'react-hook-form'
 import { ImageUploadField } from '@/components/ui/ImageUploadField'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
 import { useRoles } from '@/hooks/useRoles'
-import { sortedDepartments, useTenants } from '@/hooks/useTenants'
-import { tenantLabel } from '@/lib/api/tenants'
+import {
+  sortedDepartments,
+  useTenants,
+  useTenantWords,
+} from '@/hooks/useTenants'
 import type { CreateUserInput, UpdateUserInput, User } from '@/lib/api/users'
 import { resolveApiImageUrl } from '@/lib/imageUrl'
 import { assignableRoles } from '@/lib/permissions'
@@ -86,7 +89,7 @@ export const UserFormDialog = forwardRef<
   const { tenants, tenantById } = useTenants()
   const tenant = tenantById.get(tenantId)
   const departments = sortedDepartments(tenant)
-  const departmentWord = tenantLabel(tenant, 'department')
+  const { tenantWord, departmentWord } = useTenantWords(tenant)
   const { data: catalogue } = useRoles(tenant?.kind ?? '')
 
   const roles = assignableRoles(me, catalogue ?? [])
@@ -226,12 +229,12 @@ export const UserFormDialog = forwardRef<
                   htmlFor="user-tenant"
                   className="label-text mb-1 block text-xs"
                 >
-                  องค์กร *
+                  {tenantWord} *
                 </label>
                 <Controller
                   control={control}
                   name="tenantId"
-                  rules={{ required: 'กรุณาเลือกองค์กร' }}
+                  rules={{ required: `กรุณาเลือก${tenantWord}` }}
                   render={({ field }) => (
                     <SearchableSelect
                       id="user-tenant"
@@ -248,7 +251,7 @@ export const UserFormDialog = forwardRef<
                         setValue('role', 'USER')
                       }}
                       onBlur={field.onBlur}
-                      placeholder="- เลือกองค์กร -"
+                      placeholder={`- เลือก${tenantWord} -`}
                     />
                   )}
                 />
@@ -315,8 +318,8 @@ export const UserFormDialog = forwardRef<
               {departments.length === 0 ? (
                 <p className="text-sm text-base-content/60">
                   {tenant
-                    ? `องค์กรนี้ยังไม่มี${departmentWord}`
-                    : 'เลือกองค์กรก่อน'}
+                    ? `${tenantWord}นี้ยังไม่มี${departmentWord}`
+                    : `เลือก${tenantWord}ก่อน`}
                 </p>
               ) : (
                 <div className="scrollbar-slim grid max-h-40 gap-1 overflow-y-auto rounded-box border border-base-300 p-2 sm:grid-cols-2">

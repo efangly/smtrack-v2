@@ -5,7 +5,6 @@ import { Card } from '@/components/ui/Card'
 import { useOverviewDevices } from '@/hooks/useOverviewDevices'
 import { isProductEnabled } from '@/lib/products'
 
-import { OverviewAlerts } from './OverviewAlerts'
 import { OverviewDeviceTable } from './OverviewDeviceTable'
 import { ProductSummaryCard } from './ProductSummaryCard'
 
@@ -20,9 +19,6 @@ export function MultiProductOverview() {
         ))}
       </div>
       {isProductEnabled('smtrack') && <NotificationCategoryStatsRow />}
-      <Card title="การแจ้งเตือนล่าสุด">
-        <OverviewAlerts />
-      </Card>
       <Card title="อุปกรณ์ทุกระบบ" description="รายการที่ผิดปกติขึ้นก่อน">
         <OverviewDeviceTable sources={sources} />
       </Card>

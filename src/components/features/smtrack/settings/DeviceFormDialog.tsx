@@ -1,6 +1,12 @@
 'use client'
 
-import { forwardRef, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import {
+  forwardRef,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 
 import { ImageUploadField } from '@/components/ui/ImageUploadField'
@@ -10,8 +16,11 @@ import type {
   Device,
   UpdateDeviceInput,
 } from '@/lib/api/devices'
-import { sortedDepartments, useTenants } from '@/hooks/useTenants'
-import { tenantLabel } from '@/lib/api/tenants'
+import {
+  sortedDepartments,
+  useTenants,
+  useTenantWords,
+} from '@/hooks/useTenants'
 import { resolveDeviceImageUrl } from '@/lib/imageUrl'
 
 export interface DeviceFormDialogHandle {
@@ -54,8 +63,7 @@ export const DeviceFormDialog = forwardRef<
 
   const tenantId = useWatch({ control, name: 'tenantId' }) ?? ''
   const selectedTenant = tenantById.get(tenantId)
-  const tenantWord = tenantLabel(selectedTenant, 'tenant')
-  const departmentWord = tenantLabel(selectedTenant, 'department')
+  const { tenantWord, departmentWord } = useTenantWords(selectedTenant)
 
   const tenantSelectOptions = useMemo(
     () => tenants.map((tenant) => ({ value: tenant.id, label: tenant.name })),

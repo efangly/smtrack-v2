@@ -23,9 +23,9 @@ export function NotificationToastBody({
 
   return (
     <div
-      // surface-card ให้ขอบ/เงามาแล้ว ไม่ต้องประกาศ border ซ้ำ
+      // surface-card ให้ขอบมาแล้ว ไม่ต้องประกาศ border ซ้ำ
       data-accent={tone === 'error' ? 'active' : 'quiet'}
-      className={`accent-bar before:inset-s-auto before:inset-e-0 card surface-card w-80 flex-row shadow-lg ${CATEGORY_ACCENT_CLASS[category]} ${
+      className={`accent-bar before:inset-s-auto before:inset-e-0 card surface-card w-80 flex-row ${CATEGORY_ACCENT_CLASS[category]} ${
         t.visible ? 'animate-enter' : 'animate-leave'
       }`}
       role="status"
@@ -38,9 +38,7 @@ export function NotificationToastBody({
       </div>
       <div className="card-body min-w-0 flex-1 gap-1 p-3 pr-4">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-sm font-medium">
-            {notification.serial}
-          </span>
+          <span className="text-sm font-medium">{notification.serial}</span>
           <button
             type="button"
             className="btn btn-ghost btn-xs btn-circle"

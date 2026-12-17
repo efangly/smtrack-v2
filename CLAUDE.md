@@ -172,7 +172,6 @@ npm test
 - เปิดแค่ `smtrack` = หน้าเดิม, เปิดระบบอื่นด้วย = `MultiProductOverview` (`components/features/overview/`)
 - แต่ละระบบมี query ของตัวเองใน `useOverviewDevices` (ระบบหนึ่งล่มต้องไม่ล้มทั้งหน้า) และแปลงเป็น `OverviewDevice` ใน `src/lib/products/overview.ts`
 - อุณหภูมิทุกค่าต้องมีเวลาของข้อมูลกำกับ — `/log/devices` ไม่มีอุณหภูมิ จึงดึง telemetry เฉพาะแถวที่แสดง
-- แจ้งเตือนรวมมาจาก stream ฝั่ง client (`/log` + `alarm` ของ tlog) เฉพาะที่เข้ามาระหว่างเปิดแอป
 - legacy ดึงทุกหน้า (`getAllLegacyDevices`) — ต้อง deploy `legacy_backend` ที่แก้ query รายการอุปกรณ์แล้วก่อนเปิดใช้ (`docs/issues/01-*`)
 
 ### legacy (`/legacy/*`)
@@ -217,7 +216,9 @@ npm test
 ### เมนูตั้งค่า (`/settings/*`)
 
 - โครง: `/settings` redirect ไป `/settings/account` แล้วมี `notifications` (ตั้งค่าเสียงแจ้งเตือน), `users`, `tenants`, `devices`, `firmware`, `backup` เป็น sub-route
-- ไม่มีเมนู/route แยกสำหรับ department — จัดการผ่าน section ในโมดัลแก้ไข tenant (`TenantDepartmentsSection`) ที่ `/settings/tenants` (`/settings/hospitals` เป็น redirect) หน้ารายการใช้คำว่า "โรงพยาบาล" ส่วนคำเรียก department ใช้ `tenantLabel()`
+- ไม่มีเมนู/route แยกสำหรับ department — จัดการผ่าน section ในโมดัลแก้ไข tenant (`TenantDepartmentsSection`) ที่ `/settings/tenants` (`/settings/hospitals` เป็น redirect) แก้ label profile ได้ในโมดัลเดียวกัน (`TenantLabelsSection`)
+- ห้ามเขียนคำว่า "โรงพยาบาล"/"วอร์ด" ตายตัวใน UI (ใช้นอกโรงพยาบาลด้วย) ให้ใช้ `useTenantWords(tenant?)`: ระบุ tenant = คำของ tenant นั้น, ไม่ระบุ = คำร่วมของทุก tenant ที่เห็น (ต่างกัน = "องค์กร"/"แผนก") เมนูที่ชื่อขึ้นกับ label ใช้ `NavItem.word`
+- `PUT /auth/tenant/:id/labels` แทนที่ทั้งชุด และ `GET` เติมค่าเริ่มต้นมาให้ จึงส่งเฉพาะ key ที่ต่างจากค่าเริ่มต้น (`toLabelsPayload`)
 - dialog ที่ portal ออกจากในฟอร์มต้องมี `onSubmit={(e) => e.stopPropagation()}` เพราะ React ส่ง event ขึ้นตามต้นไม้ component ไม่ใช่ DOM
 - หน้าตั้งค่าไม่มี `<h1>` รวม (ชื่อหน้าอยู่ใน breadcrumb) — หน้าย่อยใส่แค่หัวข้อระดับการ์ด
 - เมนูย่อยประกาศใน `NavItem.children` (`src/components/layout/navItems.ts`) พร้อม `can` predicate ส่วน `SidebarNav` เป็นตัวกรองตาม role (ต้องผ่าน `useHydrated()` ก่อน ไม่งั้น hydration ไม่ตรง)

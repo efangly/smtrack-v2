@@ -4,7 +4,10 @@ import { authApiClient } from '@/lib/apiClient'
 import { hasFile, toFormData } from '@/lib/api/formData'
 
 /** คำเรียก tenant/department ของแต่ละ kind เช่น `labels.department.th` = "วอร์ด" */
-export const LabelsSchema = z.record(z.string(), z.record(z.string(), z.string()))
+export const LabelsSchema = z.record(
+  z.string(),
+  z.record(z.string(), z.string()),
+)
 export type Labels = z.infer<typeof LabelsSchema>
 
 export const DepartmentSchema = z.object({
@@ -89,12 +92,111 @@ export async function deleteTenant(id: string): Promise<void> {
   await authApiClient.delete(`/tenant/${encodeURIComponent(id)}`)
 }
 
-const DEFAULT_LABELS = { tenant: 'โรงพยาบาล', department: 'วอร์ด' }
+export type LabelKey = 'tenant' | 'department'
+type LabelSource = { labels?: Labels | null; kind?: string }
+
+const DEPARTMENT_DEFAULT = { th: 'แผนก', en: 'Department' }
+
+/** ค่าเริ่มต้นของ label ตาม kind — ต้องตรงกับ auth service (wiki `tenant-admin.md`) */
+export const DEFAULT_LABELS_BY_KIND: Record<
+  TenantKind,
+  Record<LabelKey, { th: string; en: string }>
+> = {
+  HOSPITAL: {
+    tenant: { th: 'โรงพยาบาล', en: 'Hospital' },
+    department: { th: 'วอร์ด', en: 'Ward' },
+  },
+  LAB: {
+    tenant: { th: 'ห้องปฏิบัติการ', en: 'Laboratory' },
+    department: DEPARTMENT_DEFAULT,
+  },
+  FACTORY: {
+    tenant: { th: 'โรงงาน', en: 'Factory' },
+    department: DEPARTMENT_DEFAULT,
+  },
+  CLINIC: {
+    tenant: { th: 'คลินิก', en: 'Clinic' },
+    department: DEPARTMENT_DEFAULT,
+  },
+  PHARMACY: {
+    tenant: { th: 'ร้านยา', en: 'Pharmacy' },
+    department: DEPARTMENT_DEFAULT,
+  },
+  OTHER: {
+    tenant: { th: 'องค์กร', en: 'Organisation' },
+    department: DEPARTMENT_DEFAULT,
+  },
+}
+
+/** คำกลาง ใช้เมื่อไม่รู้ tenant หรือ tenant ที่เห็นเรียกไม่เหมือนกัน */
+export const NEUTRAL_LABELS: Record<LabelKey, string> = {
+  tenant: 'องค์กร',
+  department: 'แผนก',
+}
+
+function kindDefaults(kind: string) {
+  return (
+    DEFAULT_LABELS_BY_KIND[kind as TenantKind] ?? DEFAULT_LABELS_BY_KIND.OTHER
+  )
+}
 
 export function tenantLabel(
-  tenant: { labels?: Labels | null } | null | undefined,
-  key: keyof typeof DEFAULT_LABELS,
+  tenant: LabelSource | null | undefined,
+  key: LabelKey,
 ): string {
   const label = tenant?.labels?.[key]
-  return label?.th ?? label?.en ?? DEFAULT_LABELS[key]
+  const fallback = tenant?.kind
+    ? kindDefaults(tenant.kind)[key].th
+    : NEUTRAL_LABELS[key]
+  return label?.th ?? label?.en ?? fallback
+}
+
+/** คำที่ใช้ได้กับทุก tenant ในรายการ */
+export function commonLabel(tenants: LabelSource[], key: LabelKey): string {
+  const words = new Set(tenants.map((tenant) => tenantLabel(tenant, key)))
+  const [word] = words
+  return words.size === 1 ? word : NEUTRAL_LABELS[key]
+}
+
+export type LabelDraft = Record<LabelKey, { th: string; en: string }>
+
+/** ค่าในฟอร์ม — ช่องที่เท่าค่าเริ่มต้นของ kind ปล่อยว่าง */
+export function toLabelDraft(
+  tenant: LabelSource & { kind: string },
+): LabelDraft {
+  const field = (key: LabelKey) => {
+    const defaults = kindDefaults(tenant.kind)[key]
+    const saved = tenant.labels?.[key]
+    const own = (lang: 'th' | 'en') =>
+      saved?.[lang] && saved[lang] !== defaults[lang] ? saved[lang] : ''
+    return { th: own('th'), en: own('en') }
+  }
+  return { tenant: field('tenant'), department: field('department') }
+}
+
+/**
+ * `PUT` แทนที่ทั้งชุด และ `GET` เติมค่าเริ่มต้นมาให้ — ส่งเฉพาะ key ที่ต่างจาก
+ * ค่าเริ่มต้น ไม่งั้นค่าเริ่มต้นถูกบันทึกถาวรและไม่เปลี่ยนตาม kind อีก
+ */
+export function toLabelsPayload(kind: string, draft: LabelDraft): Labels {
+  const payload: Labels = {}
+  for (const key of ['tenant', 'department'] as const) {
+    const defaults = kindDefaults(kind)[key]
+    const th = draft[key].th.trim() || defaults.th
+    const en = draft[key].en.trim() || defaults.en
+    if (th !== defaults.th || en !== defaults.en) payload[key] = { th, en }
+  }
+  return payload
+}
+
+/** ได้ทั้ง `{}` = reset เป็นค่าเริ่มต้นทั้งหมด */
+export async function updateTenantLabels(
+  id: string,
+  labels: Labels,
+): Promise<Tenant> {
+  const { data } = await authApiClient.put(
+    `/tenant/${encodeURIComponent(id)}/labels`,
+    { labels },
+  )
+  return TenantSchema.parse(data)
 }

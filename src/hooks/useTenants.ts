@@ -3,7 +3,14 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
-import { getTenants, type Department, type Tenant } from '@/lib/api/tenants'
+import {
+  commonLabel,
+  getTenants,
+  tenantLabel,
+  type Department,
+  type Labels,
+  type Tenant,
+} from '@/lib/api/tenants'
 
 /**
  * รายชื่อ tenant พร้อม department ที่ผู้ใช้เห็นได้ — `/log` เก็บแค่ id
@@ -31,6 +38,25 @@ export function useTenants(enabled = true) {
   }, [query.data])
 
   return { ...directory, isLoading: query.isLoading, isError: query.isError }
+}
+
+/**
+ * คำเรียก tenant/department ตาม label profile — ระบุ `selected` = ใช้คำของ tenant นั้น
+ * ไม่ระบุ = คำร่วมของทุก tenant ที่ผู้ใช้เห็น
+ */
+export function useTenantWords(
+  selected?: { labels?: Labels | null; kind?: string } | null,
+  enabled = true,
+) {
+  const { tenants } = useTenants(enabled)
+  return {
+    tenantWord: selected
+      ? tenantLabel(selected, 'tenant')
+      : commonLabel(tenants, 'tenant'),
+    departmentWord: selected
+      ? tenantLabel(selected, 'department')
+      : commonLabel(tenants, 'department'),
+  }
 }
 
 export function sortedDepartments(tenant: Tenant | undefined): Department[] {

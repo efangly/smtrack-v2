@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/Badge'
 import { Pagination } from '@/components/ui/Pagination'
 import { useLatestTelemetry } from '@/hooks/useLatestTelemetry'
 import type { ProductDevices } from '@/hooks/useOverviewDevices'
-import { useTenants } from '@/hooks/useTenants'
+import { useTenants, useTenantWords } from '@/hooks/useTenants'
 import { PRODUCT_LABELS, type ProductId } from '@/lib/products'
 import {
   needsAttention,
@@ -105,6 +105,7 @@ export function OverviewDeviceTable({
   // จำนวนแถวหดจาก refetch ได้ ต้องไม่ค้างอยู่หน้าที่ไม่มีแล้ว
   const current = Math.min(page, Math.max(1, Math.ceil(rows.length / limit)))
   const paged = rows.slice((current - 1) * limit, current * limit)
+  const { departmentWord } = useTenantWords()
   const loading = sources.some((source) => source.isLoading)
   const failed = sources.filter((source) => source.isError)
 
@@ -175,7 +176,7 @@ export function OverviewDeviceTable({
               <tr>
                 <th>อุปกรณ์</th>
                 <th>ระบบ</th>
-                <th>หน่วยงาน</th>
+                <th>{departmentWord}</th>
                 <th>อุณหภูมิล่าสุด</th>
                 <th>สถานะ</th>
               </tr>

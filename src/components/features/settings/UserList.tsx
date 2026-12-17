@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { KeyRound, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 
+import { useTenantWords } from '@/hooks/useTenants'
 import { Avatar } from '@/components/ui/Avatar'
 import { Badge } from '@/components/ui/Badge'
 import { Card } from '@/components/ui/Card'
@@ -43,6 +44,7 @@ export function UserList() {
   const currentUserId = user?.id
 
   const { data: users, isLoading, isError } = useUsers()
+  const { tenantWord, departmentWord } = useTenantWords()
   const createUser = useCreateUser()
   const updateUser = useUpdateUser()
   const deleteUser = useDeleteUser()
@@ -137,7 +139,7 @@ export function UserList() {
             <input
               type="search"
               className="grow"
-              placeholder="ค้นหาชื่อผู้ใช้ / หน่วยงาน"
+              placeholder={`ค้นหาชื่อผู้ใช้ / ${departmentWord}`}
               aria-label="ค้นหาผู้ใช้"
               value={keyword}
               onChange={(event) => setKeyword(event.target.value)}
@@ -173,8 +175,8 @@ export function UserList() {
                   <th>ชื่อผู้ใช้</th>
                   <th>ชื่อที่แสดง</th>
                   <th>สิทธิ์</th>
-                  <th>องค์กร</th>
-                  <th>หน่วยงาน</th>
+                  <th>{tenantWord}</th>
+                  <th>{departmentWord}</th>
                   <th>สถานะ</th>
                   {canManage && <th className="text-right">การจัดการ</th>}
                 </tr>

@@ -20,7 +20,7 @@ import { useHydrated } from '@/hooks/useHydrated'
 import { usePaginationParams } from '@/hooks/usePaginationParams'
 import { useTenantDeviceStats } from '@/hooks/useTenantDeviceStats'
 import { useDeleteTenant, useSaveTenant } from '@/hooks/useTenantMutations'
-import { useTenants } from '@/hooks/useTenants'
+import { useTenants, useTenantWords } from '@/hooks/useTenants'
 import { tenantKindLabel } from '@/lib/api/tenants'
 import { canDeleteTenant, canManageTenants } from '@/lib/permissions'
 import { useAuthStore } from '@/store/useAuthStore'
@@ -41,6 +41,7 @@ export function TenantList() {
   const canDelete = hydrated && canDeleteTenant(user)
 
   const { tenants, isLoading, isError } = useTenants()
+  const { tenantWord, departmentWord } = useTenantWords()
   const { statsByTenantId } = useTenantDeviceStats()
   const saveTenant = useSaveTenant()
   const deleteTenant = useDeleteTenant()
@@ -79,10 +80,10 @@ export function TenantList() {
       onClick={() => formDialogRef.current?.open()}
     >
       <Plus className="h-4 w-4" aria-hidden="true" />
-      เพิ่มโรงพยาบาล
+      เพิ่ม{tenantWord}
     </button>
   )
-  const title = 'รายการโรงพยาบาลทั้งหมด'
+  const title = `รายการ${tenantWord}ทั้งหมด`
 
   if (isLoading)
     return (
@@ -93,7 +94,7 @@ export function TenantList() {
   if (isError)
     return (
       <Card title={title} action={action}>
-        <p className="text-error">ไม่สามารถโหลดรายการโรงพยาบาลได้</p>
+        <p className="text-error">ไม่สามารถโหลดรายการ{tenantWord}ได้</p>
       </Card>
     )
 
@@ -107,8 +108,8 @@ export function TenantList() {
             <input
               type="search"
               className="grow"
-              placeholder="ค้นหาชื่อโรงพยาบาล / ผู้ติดต่อ"
-              aria-label="ค้นหาโรงพยาบาล"
+              placeholder={`ค้นหาชื่อ${tenantWord} / ผู้ติดต่อ`}
+              aria-label={`ค้นหา${tenantWord}`}
               value={keyword}
               onChange={(event) => setKeyword(event.target.value)}
             />
@@ -137,10 +138,10 @@ export function TenantList() {
         </div>
 
         {tenants.length === 0 ? (
-          <p className="text-base-content/60">ยังไม่มีโรงพยาบาลในระบบ</p>
+          <p className="text-base-content/60">ยังไม่มี{tenantWord}ในระบบ</p>
         ) : filtered.length === 0 ? (
           <p className="py-6 text-center text-base-content/60">
-            ไม่พบโรงพยาบาลที่ตรงกับเงื่อนไข
+            ไม่พบ{tenantWord}ที่ตรงกับเงื่อนไข
           </p>
         ) : view === 'map' ? (
           <TenantMap
@@ -154,9 +155,9 @@ export function TenantList() {
               <thead>
                 <tr>
                   <th>ลำดับ</th>
-                  <th>ชื่อโรงพยาบาล</th>
+                  <th>ชื่อ{tenantWord}</th>
                   <th>ประเภท</th>
-                  <th>จำนวนแผนก/วอร์ด</th>
+                  <th>จำนวน{departmentWord}</th>
                   <th>ผู้ติดต่อ</th>
                   {canManage && <th className="text-right">การจัดการ</th>}
                 </tr>
@@ -227,8 +228,8 @@ export function TenantList() {
 
         <ConfirmDialog
           ref={deleteDialogRef}
-          title="ยืนยันลบโรงพยาบาล"
-          description="ลบได้เฉพาะรายการที่ไม่มีผู้ใช้และวอร์ดเหลืออยู่"
+          title={`ยืนยันลบ${tenantWord}`}
+          description={`ลบได้เฉพาะรายการที่ไม่มีผู้ใช้และ${departmentWord}เหลืออยู่`}
           confirmLabel="ลบ"
           isLoading={deleteTenant.isPending}
           onConfirm={() => deleteTenant.mutate(targetIdRef.current)}

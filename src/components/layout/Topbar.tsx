@@ -4,6 +4,9 @@ import { usePathname } from 'next/navigation'
 import { Menu } from 'lucide-react'
 
 import { NotificationBell } from '@/components/features/smtrack/notifications/NotificationBell'
+import { useHydrated } from '@/hooks/useHydrated'
+import { useTenantWords } from '@/hooks/useTenants'
+import { useAuthStore } from '@/store/useAuthStore'
 
 import { getNavItem } from './navItems'
 import { ThemeToggle } from './ThemeToggle'
@@ -11,7 +14,11 @@ import { UserMenu } from './UserMenu'
 
 export function Topbar() {
   const pathname = usePathname()
-  const title = getNavItem(pathname)?.label ?? 'SMtrack'
+  const hydrated = useHydrated()
+  const user = useAuthStore((state) => state.payload)
+  const { tenantWord } = useTenantWords(undefined, hydrated && !!user)
+  const item = getNavItem(pathname)
+  const title = item?.word && hydrated ? tenantWord : (item?.label ?? 'SMtrack')
 
   return (
     <header className="topbar-surface sticky top-0 z-40 border-b border-base-300 shadow-sm backdrop-blur">

@@ -107,7 +107,6 @@ test('overview combines the systems and links to each device', async ({
       page.getByRole('region', { name: system, exact: true }),
     ).toBeVisible()
   }
-  await expect(page.getByText('(หลัง trip จบ)')).toBeVisible()
 
   await page.getByLabel('ค้นหาอุปกรณ์ทุกระบบ').fill('E2E')
   const table = page.getByRole('table')

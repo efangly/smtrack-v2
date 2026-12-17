@@ -7,10 +7,12 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Pagination } from '@/components/ui/Pagination'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
 import { useDevices } from '@/hooks/useDevices'
-import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { usePaginationParams } from '@/hooks/usePaginationParams'
-import { sortedDepartments, useTenants } from '@/hooks/useTenants'
-import { tenantLabel } from '@/lib/api/tenants'
+import {
+  sortedDepartments,
+  useTenants,
+  useTenantWords,
+} from '@/hooks/useTenants'
 
 import { DeviceCard } from './DeviceCard'
 import { DeviceRow } from './DeviceRow'
@@ -42,7 +44,6 @@ export function DeviceList() {
     isError,
   } = useDevices({ search: debouncedKeyword || undefined })
   const { tenants, tenantById, departmentById } = useTenants()
-  const { data: me } = useCurrentUser()
   const [status, setStatus] = useState<StatusFilter>('all')
   const [tenantId, setTenantId] = useState(ALL)
   const [departmentId, setDepartmentId] = useState(ALL)
@@ -57,10 +58,7 @@ export function DeviceList() {
     () => sortedDepartments(selectedTenant),
     [selectedTenant],
   )
-  // ยังไม่เลือก tenant ให้ใช้คำเรียกของ tenant ตัวเอง
-  const labelSource = selectedTenant ?? me?.tenant
-  const tenantWord = tenantLabel(labelSource, 'tenant')
-  const departmentWord = tenantLabel(labelSource, 'department')
+  const { tenantWord, departmentWord } = useTenantWords(selectedTenant)
 
   const tenantSelectOptions = useMemo(
     () => [
@@ -96,8 +94,7 @@ export function DeviceList() {
         if (departmentId !== ALL) return device.departmentId === departmentId
         if (tenantId !== ALL) {
           const owner =
-            device.tenantId ??
-            departmentById.get(device.departmentId)?.tenantId
+            device.tenantId ?? departmentById.get(device.departmentId)?.tenantId
           return owner === tenantId
         }
 
@@ -134,7 +131,14 @@ export function DeviceList() {
     router.replace(query ? `${pathname}?${query}` : pathname, {
       scroll: false,
     })
-  }, [tenantId, departmentId, departmentOptions, router, pathname, searchParams])
+  }, [
+    tenantId,
+    departmentId,
+    departmentOptions,
+    router,
+    pathname,
+    searchParams,
+  ])
 
   const totalItems = filtered.length
   const paged = filtered.slice((page - 1) * limit, (page - 1) * limit + limit)

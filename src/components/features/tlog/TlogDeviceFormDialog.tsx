@@ -4,14 +4,16 @@ import { forwardRef, useImperativeHandle, useRef, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
-import { useCurrentUser } from '@/hooks/useCurrentUser'
 import {
   useRegisterTlogDevice,
   useUpdateTlogDevice,
 } from '@/hooks/useTlogManage'
-import { sortedDepartments, useTenants } from '@/hooks/useTenants'
+import {
+  sortedDepartments,
+  useTenants,
+  useTenantWords,
+} from '@/hooks/useTenants'
 import type { TlogDevice } from '@/lib/api/tlog/schemas'
-import { tenantLabel } from '@/lib/api/tenants'
 import { useAuthStore } from '@/store/useAuthStore'
 
 export interface TlogDeviceFormDialogHandle {
@@ -32,9 +34,8 @@ export const TlogDeviceFormDialog = forwardRef<TlogDeviceFormDialogHandle>(
     // foam ลงทะเบียนเข้า tenant ของ token เสมอ จึงให้เลือกได้เฉพาะ department ของ tenant นั้น
     const tenantId = useAuthStore((state) => state.payload?.tenantId)
     const { tenantById } = useTenants()
-    const { data: me } = useCurrentUser()
     const tenant = tenantById.get(tenantId ?? '')
-    const departmentWord = tenantLabel(tenant ?? me?.tenant, 'department')
+    const { departmentWord } = useTenantWords(tenant)
     const register_ = useRegisterTlogDevice()
     const update = useUpdateTlogDevice()
     const {

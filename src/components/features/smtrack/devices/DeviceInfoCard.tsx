@@ -3,10 +3,9 @@
 import type { ReactNode } from 'react'
 
 import type { Device } from '@/lib/api/devices'
-import { tenantLabel } from '@/lib/api/tenants'
 import { Avatar } from '@/components/ui/Avatar'
 import { Card } from '@/components/ui/Card'
-import { useTenants } from '@/hooks/useTenants'
+import { useTenants, useTenantWords } from '@/hooks/useTenants'
 import { resolveDeviceImageUrl } from '@/lib/imageUrl'
 
 import { DeviceInfoStats } from './DeviceInfoStats'
@@ -25,6 +24,7 @@ export function DeviceInfoCard({
   const { tenantById, departmentById, isLoading } = useTenants()
   const department = departmentById.get(device.departmentId)
   const tenant = tenantById.get(device.tenantId ?? department?.tenantId ?? '')
+  const { tenantWord, departmentWord } = useTenantWords(tenant)
 
   return (
     <Card
@@ -71,9 +71,7 @@ export function DeviceInfoCard({
             <dd>{device.remark ?? '-'}</dd>
           </div>
           <div>
-            <dt className="text-base-content/60">
-              {tenantLabel(tenant, 'department')}
-            </dt>
+            <dt className="text-base-content/60">{departmentWord}</dt>
             <dd>
               {isLoading ? (
                 <span className="loading loading-spinner loading-sm" />
@@ -83,9 +81,7 @@ export function DeviceInfoCard({
             </dd>
           </div>
           <div>
-            <dt className="text-base-content/60">
-              {tenantLabel(tenant, 'tenant')}
-            </dt>
+            <dt className="text-base-content/60">{tenantWord}</dt>
             <dd>
               {isLoading ? (
                 <span className="loading loading-spinner loading-sm" />

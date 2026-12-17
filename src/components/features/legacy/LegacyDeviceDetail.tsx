@@ -3,13 +3,12 @@
 import Link from 'next/link'
 
 import { Card } from '@/components/ui/Card'
-import { useCurrentUser } from '@/hooks/useCurrentUser'
 import {
   useLegacyDevice,
   useLegacyDeviceAlerts,
 } from '@/hooks/useLegacyQueries'
+import { useTenants, useTenantWords } from '@/hooks/useTenants'
 import { formatLegacyDateTime } from '@/lib/api/legacy/time'
-import { tenantLabel } from '@/lib/api/tenants'
 import { ApiError } from '@/lib/apiClient'
 
 import { LegacyAlertTable } from './LegacyAlertTable'
@@ -19,7 +18,10 @@ import { LegacyOnlineBadge, LegacyTemperature } from './LegacyReading'
 export function LegacyDeviceDetail({ sn }: { sn: string }) {
   const { data: device, isLoading, error } = useLegacyDevice(sn)
   const alerts = useLegacyDeviceAlerts(sn)
-  const { data: me } = useCurrentUser()
+  const { tenantById } = useTenants()
+  const { tenantWord, departmentWord } = useTenantWords(
+    tenantById.get(device?.hospital ?? ''),
+  )
 
   if (isLoading) return <span className="loading loading-spinner loading-lg" />
   // ข้อมูลเดิมยังแสดงต่อได้ถ้า refetch รอบหลังพลาด
@@ -48,8 +50,8 @@ export function LegacyDeviceDetail({ sn }: { sn: string }) {
       log ? (log.internet ? 'เชื่อมต่อ' : 'ขาดการเชื่อมต่อ') : '—',
     ],
     ['เกณฑ์อุณหภูมิ', `${device.minTemp} – ${device.maxTemp}°C`],
-    [tenantLabel(me?.tenant, 'department'), device.wardName ?? '-'],
-    [tenantLabel(me?.tenant, 'tenant'), device.hospitalName ?? '-'],
+    [departmentWord, device.wardName ?? '-'],
+    [tenantWord, device.hospitalName ?? '-'],
     ['Serial', device.sn],
   ]
 

@@ -1,8 +1,9 @@
 'use client'
 
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 
+import { useTenants, useTenantWords } from '@/hooks/useTenants'
 import {
   TENANT_KIND_LABELS,
   type Tenant,
@@ -10,6 +11,7 @@ import {
 } from '@/lib/api/tenants'
 
 import { TenantDepartmentsSection } from './TenantDepartmentsSection'
+import { TenantLabelsSection } from './TenantLabelsSection'
 
 export interface TenantFormDialogHandle {
   open: (tenant?: Tenant) => void
@@ -23,7 +25,7 @@ const TEXT_FIELDS: {
   label: string
 }[] = [
   { key: 'address', label: 'ที่อยู่' },
-  { key: 'tel', label: 'เบอร์โทรโรงพยาบาล' },
+  { key: 'tel', label: 'เบอร์โทร' },
   { key: 'contactName', label: 'ชื่อผู้ติดต่อ' },
   { key: 'contactTel', label: 'เบอร์ผู้ติดต่อ' },
   { key: 'latitude', label: 'ละติจูด' },
@@ -42,14 +44,25 @@ export const TenantFormDialog = forwardRef<
   const editingId = editing?.id ?? null
 
   const {
+    control,
     register,
     handleSubmit,
     reset,
     formState: { errors },
   } = useForm<TenantFormValues>({ defaultValues: {} })
 
+  const [openCount, setOpenCount] = useState(0)
+  const { tenantById } = useTenants()
+  const kind = useWatch({ control, name: 'kind' })
+  // เปลี่ยนประเภทในฟอร์มแล้วให้คำเรียกตามประเภทใหม่ทันที
+  const saved = editingId ? (tenantById.get(editingId) ?? editing) : null
+  const { tenantWord } = useTenantWords(
+    saved && saved.kind === kind ? saved : { kind: kind ?? 'HOSPITAL' },
+  )
+
   useImperativeHandle(ref, () => ({
     open: (tenant) => {
+      setOpenCount((count) => count + 1)
       setEditing(tenant ?? null)
       // reset() ของ react-hook-form คงค่าเดิมไว้ถ้าเป็น undefined จึงต้องส่ง '' เพื่อล้าง
       reset({
@@ -85,22 +98,23 @@ export const TenantFormDialog = forwardRef<
     <dialog ref={dialogRef} className="modal">
       <div className="modal-box max-w-2xl">
         <h3 className="text-lg font-bold">
-          {editingId ? 'แก้ไขโรงพยาบาล' : 'เพิ่มโรงพยาบาล'}
+          {editingId ? 'แก้ไข' : 'เพิ่ม'}
+          {tenantWord}
         </h3>
         <form onSubmit={submit} noValidate className="mt-4 flex flex-col gap-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="form-control">
               <label className="label-text mb-1 block text-xs">
-                ชื่อโรงพยาบาล *
+                ชื่อ{tenantWord} *
               </label>
               <input
                 className="input input-sm input-bordered w-full"
-                aria-label="ชื่อโรงพยาบาล"
+                aria-label={`ชื่อ${tenantWord}`}
                 {...register('name', {
-                  required: 'กรุณากรอกชื่อโรงพยาบาล',
+                  required: `กรุณากรอกชื่อ${tenantWord}`,
                   maxLength: {
                     value: 150,
-                    message: 'ชื่อโรงพยาบาลยาวไม่เกิน 150 ตัวอักษร',
+                    message: `ชื่อ${tenantWord}ยาวไม่เกิน 150 ตัวอักษร`,
                   },
                 })}
               />
@@ -152,7 +166,7 @@ export const TenantFormDialog = forwardRef<
 
             <div className="form-control">
               <label className="label-text mb-1 block text-xs">
-                รูปโรงพยาบาล
+                รูป{tenantWord}
               </label>
               <input
                 type="file"
@@ -163,7 +177,15 @@ export const TenantFormDialog = forwardRef<
             </div>
           </div>
 
-          {editingId && <TenantDepartmentsSection tenantId={editingId} />}
+          {editingId && (
+            <>
+              <TenantLabelsSection
+                key={`${editingId}-${openCount}`}
+                tenantId={editingId}
+              />
+              <TenantDepartmentsSection tenantId={editingId} />
+            </>
+          )}
 
           <div className="modal-action">
             <button

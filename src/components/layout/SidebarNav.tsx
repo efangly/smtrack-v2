@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
 import { useHydrated } from '@/hooks/useHydrated'
+import { useTenantWords } from '@/hooks/useTenants'
 import { ENABLED_PRODUCTS } from '@/lib/products'
 import { useAuthStore } from '@/store/useAuthStore'
 
@@ -20,6 +21,7 @@ export function SidebarNav() {
   const pathname = usePathname()
   const hydrated = useHydrated()
   const user = useAuthStore((state) => state.payload)
+  const { tenantWord } = useTenantWords(undefined, hydrated && !!user)
   const SettingsIcon = SETTINGS_ITEM.icon
 
   const isActive = (href: string) =>
@@ -86,7 +88,7 @@ export function SidebarNav() {
                       className="h-5 w-5 shrink-0"
                       aria-hidden="true"
                     />
-                    {child.label}
+                    {child.word && hydrated ? tenantWord : child.label}
                   </Link>
                 </li>
               )

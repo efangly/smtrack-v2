@@ -7,9 +7,9 @@ const password = process.env.E2E_ADMIN_PASSWORD
  * เมนูย่อยของตั้งค่าโชว์ตาม role ของบัญชีที่ใช้เทส และแต่ละหน้าถูก SettingsGuard คุมอยู่
  * เทสจึงยืนยันว่า "เข้าถึงได้ หรือเห็นข้อความไม่มีสิทธิ์" แทนการผูกกับ role ใด role หนึ่ง
  */
-const SUB_PAGES: { path: string; heading: string }[] = [
+const SUB_PAGES: { path: string; heading: string | RegExp }[] = [
   { path: '/settings/users', heading: 'รายการผู้ใช้งานทั้งหมด' },
-  { path: '/settings/tenants', heading: 'รายการโรงพยาบาลทั้งหมด' },
+  { path: '/settings/tenants', heading: /^รายการ(?!ผู้ใช้).+ทั้งหมด$/ },
   { path: '/settings/devices', heading: 'ทะเบียนอุปกรณ์' },
 ]
 

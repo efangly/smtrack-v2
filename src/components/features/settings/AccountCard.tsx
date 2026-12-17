@@ -2,11 +2,11 @@
 
 import { useState } from 'react'
 
+import { useTenants, useTenantWords } from '@/hooks/useTenants'
 import { Badge } from '@/components/ui/Badge'
 import { ImageUploadField } from '@/components/ui/ImageUploadField'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { useUpdateMyPicture } from '@/hooks/useUpdateMyPicture'
-import { tenantLabel } from '@/lib/api/tenants'
 import { resolveApiImageUrl } from '@/lib/imageUrl'
 import { roleLabel } from '@/types/auth'
 
@@ -14,6 +14,11 @@ export function AccountCard() {
   const { data: user, payload, hydrated } = useCurrentUser()
   const updatePicture = useUpdateMyPicture()
   const [pic, setPic] = useState<File | null>(null)
+  const { tenantById } = useTenants(hydrated)
+  const { tenantWord, departmentWord } = useTenantWords(
+    tenantById.get(payload?.tenantId ?? '') ?? user?.tenant,
+    hydrated,
+  )
 
   if (!hydrated || !payload) {
     return (
@@ -27,11 +32,11 @@ export function AccountCard() {
     { label: 'ชื่อผู้ใช้', value: user?.username ?? '-' },
     { label: 'ชื่อที่แสดง', value: displayName },
     {
-      label: tenantLabel(user?.tenant, 'department'),
+      label: departmentWord,
       value: user?.departments?.map((d) => d.name).join(', ') || '-',
     },
     {
-      label: tenantLabel(user?.tenant, 'tenant'),
+      label: tenantWord,
       value: user?.tenant?.name ?? '-',
     },
   ]

@@ -17,8 +17,7 @@ import {
   useTlogEvents,
   useTlogTrips,
 } from '@/hooks/useTlogQueries'
-import { useTenants } from '@/hooks/useTenants'
-import { tenantLabel } from '@/lib/api/tenants'
+import { useTenants, useTenantWords } from '@/hooks/useTenants'
 import { ApiError } from '@/lib/apiClient'
 import { tlogTripPath } from '@/lib/products'
 import { formatDateTime } from '@/lib/utils'
@@ -64,6 +63,9 @@ export function TlogDeviceDetail({ sn }: { sn: string }) {
   const trips = useTlogTrips(sn, TRIPS_PER_PAGE, (page - 1) * TRIPS_PER_PAGE)
   const events = useTlogEvents(sn)
   const { departmentById, tenantById } = useTenants()
+  const { departmentWord } = useTenantWords(
+    tenantById.get(device?.tenant_id ?? ''),
+  )
   const canManage = useCanManageTlog()
   const remove = useDeleteTlogDevice()
   const router = useRouter()
@@ -87,7 +89,6 @@ export function TlogDeviceDetail({ sn }: { sn: string }) {
 
   const status = device.last_status
   const trip = status?.trip
-  const tenant = tenantById.get(device.tenant_id)
   const rows: [string, ReactNode][] = [
     ['อุณหภูมิล่าสุด', <TlogTemperature key="temp" device={device} />],
     [
@@ -101,10 +102,7 @@ export function TlogDeviceDetail({ sn }: { sn: string }) {
     ],
     ['เฟิร์มแวร์', device.fw_ver || '—'],
     ['สถานที่', device.location || '—'],
-    [
-      tenantLabel(tenant, 'department'),
-      departmentById.get(device.department_id)?.name ?? '-',
-    ],
+    [departmentWord, departmentById.get(device.department_id)?.name ?? '-'],
     ['Serial', device.sn],
   ]
 
