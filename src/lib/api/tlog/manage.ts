@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { toFormData } from '@/lib/api/formData'
 import { ApiError } from '@/lib/apiClient'
 
 import { tlogApiClient } from './client'
@@ -84,12 +85,22 @@ export function getTlogFirmwares(): Promise<TlogFirmware[]> {
   return getAllPages('/firmwares', TlogFirmwareSchema)
 }
 
-export async function createTlogFirmware(input: {
-  filename: string
+/** foam เก็บไฟล์ขึ้น storage คิด sha256 และลงทะเบียนให้ในคำขอเดียว (SUPER) */
+export async function uploadTlogFirmware(input: {
+  file: File
   version: string
-  sha256: string
+  sn?: string
 }): Promise<void> {
-  await tlogApiClient.post('/firmwares', input)
+  await tlogApiClient.post('/firmwares/upload', toFormData(input))
+}
+
+export async function deleteTlogFirmware(id: number): Promise<void> {
+  await tlogApiClient.delete(`/firmwares/${id}`)
+}
+
+/** ให้กล่องกลับไปใช้รุ่นทั่วไป */
+export async function clearTlogHotfix(sn: string): Promise<void> {
+  await tlogApiClient.delete(`/devices/${encode(sn)}/firmware/hotfix`)
 }
 
 /** `null` = ยังไม่เคยสั่ง OTA (server ตอบ 404) */
