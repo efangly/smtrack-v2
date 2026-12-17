@@ -30,6 +30,11 @@ export function canManageService(user: PermissionSubject): boolean {
   return hasRole(user, LOG_SERVICE_ROLES)
 }
 
+/** หน้า backup และคลังเฟิร์มแวร์ของทุกระบบ (`/settings/{backup,firmware}`) */
+export function canManageSystemFiles(user: PermissionSubject): boolean {
+  return hasRole(user, ['SUPER'])
+}
+
 /**
  * foam ให้เขียนได้เฉพาะ role ใน `JWT_ADMIN_ROLES` (ค่าเริ่มต้น SUPER, ADMIN) —
  * ไม่เหมือน `/log` ตรงที่ SERVICE เป็นอ่านอย่างเดียว

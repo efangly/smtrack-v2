@@ -13,6 +13,16 @@ const nextConfig: NextConfig = {
         destination: '/smtrack/devices/:path*',
         permanent: false,
       },
+      {
+        source: '/legacy/backup',
+        destination: '/settings/backup/legacy',
+        permanent: false,
+      },
+      {
+        source: '/tlog/firmware',
+        destination: '/settings/firmware/tlog',
+        permanent: false,
+      },
     ]
   },
   env: {
