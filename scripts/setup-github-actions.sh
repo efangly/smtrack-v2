@@ -32,6 +32,7 @@ VARIABLES=(
   "NEXT_PUBLIC_ENABLED_PRODUCTS=smtrack,legacy,tlog"
   "NEXT_PUBLIC_LEGACY_API_BASE_URL=https://api.siamatic.work/legacy"
   "NEXT_PUBLIC_LEGACY_WRITES_ENABLED=false"
+  "NEXT_PUBLIC_SITE_URL=https://siamatic.work"
 )
 
 SECRETS=(

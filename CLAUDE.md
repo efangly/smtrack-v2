@@ -132,6 +132,13 @@ npm test
 - สีของกราฟ recharts มาจาก CSS variable ใต้ `.viz-root` ใน `globals.css` ซึ่งอ้างอิง `:root[data-theme='dark']` เท่านั้น ไม่ต้องพึ่ง `prefers-color-scheme`
 - component ที่อ่านค่าเริ่มต้นจาก localStorage (เช่น token) ต้องกันด้วย `useHydrated()` (`src/hooks/useHydrated.ts`) ไม่งั้น hydration ไม่ตรง
 
+### แบรนด์ (THANES)
+
+- ไฟล์อยู่ที่ `public/images/` — `logo/` (T mark), `banner/` (wordmark), `meta/` (favicon, apple touch icon, og image); `src/proxy.ts` ต้องยกเว้น `images/` ไม่งั้นหน้า login โหลดรูปไม่ได้
+- ใช้ `AppLogo` และ `ThanesWordmark` ใน `components/ui/`
+- `src/app/favicon.ico` ต้องมี PNG แบบ RGBA ข้างใน ไม่งั้น Next ขึ้น 500 ทุกหน้า (ไฟล์ใน `meta/` ยังไม่ใช่)
+- รูป og ต้องตั้ง `NEXT_PUBLIC_SITE_URL` ตอน build ถึงจะได้ URL เต็มที่ถูกต้อง (CI ใช้ `https://siamatic.work` เป็นค่าเริ่มต้น)
+
 ### ขนาดตัวอักษร
 
 - type scale ของ Tailwind (`--text-*`) และ `body` ถูกลดเหลือ 88% ที่ `@theme inline` ใน `src/app/globals.css` โดยไม่แตะ `html` เพื่อไม่ให้ rem ของ spacing เปลี่ยน

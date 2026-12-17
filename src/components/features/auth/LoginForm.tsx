@@ -45,7 +45,7 @@ export function LoginForm() {
         <label htmlFor="username" className="label-text mb-1.5 block">
           ชื่อผู้ใช้
         </label>
-        <div className="input input-bordered flex items-center gap-2">
+        <div className="input input-bordered flex w-full items-center gap-2">
           <User className="h-4 w-4 shrink-0 text-base-content/40" aria-hidden />
           <input
             id="username"
@@ -71,7 +71,7 @@ export function LoginForm() {
         <label htmlFor="password" className="label-text mb-1.5 block">
           รหัสผ่าน
         </label>
-        <div className="input input-bordered flex items-center gap-2">
+        <div className="input input-bordered flex w-full items-center gap-2">
           <Lock className="h-4 w-4 shrink-0 text-base-content/40" aria-hidden />
           <input
             id="password"

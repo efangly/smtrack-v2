@@ -24,5 +24,6 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   // `/api/*` เป็น proxy ที่ตรวจ Authorization เอง ห้าม redirect ไปหน้า login
-  matcher: ['/((?!api/|_next/static|_next/image|favicon.ico).*)'],
+  // `images/` คือโลโก้/แบนเนอร์ที่หน้า login ต้องใช้ก่อนมี token
+  matcher: ['/((?!api/|images/|_next/static|_next/image|favicon.ico).*)'],
 }

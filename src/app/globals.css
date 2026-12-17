@@ -73,13 +73,14 @@ body {
   font-size: 0.88rem;
 }
 
-/* sidebar ใหญ่กว่าส่วนอื่น +10% (.menu ด้านบนเป็น rule นอก layer จึงชนะ text-* ของ utility) */
+/* sidebar ใหญ่กว่าส่วนอื่น: เมนูหลักและเมนูย่อยขนาดเดียวกัน
+   (.menu ด้านบนเป็น rule นอก layer จึงชนะ text-* ของ utility) */
 .sidebar-surface .menu,
-.sidebar-surface .menu-title {
-  font-size: 0.85rem;
-}
 .sidebar-surface .menu ul {
   font-size: 0.97rem;
+}
+.sidebar-surface .menu-title {
+  font-size: 0.85rem;
 }
 
 /* ---------- brand: cold-chain teal ----------
@@ -129,11 +130,18 @@ body {
   --color-cat-repair: oklch(74% 0.12 80);
 }
 
-/* แผงแบรนด์หน้า login: ธีมมืดใช้ teal เข้มแทน primary สว่าง ไม่ให้จ้าเกินไป
+/* แบนเนอร์หน้า login ใช้ navy/ครีมของ THANES เหมือนกันทั้งสองธีม
    (redefine ตัวแปรในสโคปนี้ ลูก ๆ ที่ใช้ bg-primary-content/xx จึงตามไปด้วย) */
-:root[data-theme='dark'] .auth-brand {
-  --color-primary: oklch(30% 0.07 195);
-  --color-primary-content: oklch(96% 0.02 195);
+.auth-brand {
+  --color-primary: #0c323f;
+  --color-primary-content: #f3f4ef;
+}
+
+.thanes-wordmark {
+  aspect-ratio: 1965.87 / 250.34;
+  background-color: currentColor;
+  mask: url('/images/banner/thanes-wordmark-currentcolor.svg') center / contain
+    no-repeat;
 }
 
 /* ---------- chart tokens (recharts ใช้ผ่าน .viz-root) ---------- */

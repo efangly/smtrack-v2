@@ -10,13 +10,41 @@ import './globals.css'
 const anuphan = localFont({
   variable: '--font-geist-sans',
   src: [
-    { path: '../../public/fonts/Anuphan-Thin.ttf', weight: '100', style: 'normal' },
-    { path: '../../public/fonts/Anuphan-ExtraLight.ttf', weight: '200', style: 'normal' },
-    { path: '../../public/fonts/Anuphan-Light.ttf', weight: '300', style: 'normal' },
-    { path: '../../public/fonts/Anuphan-Regular.ttf', weight: '400', style: 'normal' },
-    { path: '../../public/fonts/Anuphan-Medium.ttf', weight: '500', style: 'normal' },
-    { path: '../../public/fonts/Anuphan-SemiBold.ttf', weight: '600', style: 'normal' },
-    { path: '../../public/fonts/Anuphan-Bold.ttf', weight: '700', style: 'normal' },
+    {
+      path: '../../public/fonts/Anuphan-Thin.ttf',
+      weight: '100',
+      style: 'normal',
+    },
+    {
+      path: '../../public/fonts/Anuphan-ExtraLight.ttf',
+      weight: '200',
+      style: 'normal',
+    },
+    {
+      path: '../../public/fonts/Anuphan-Light.ttf',
+      weight: '300',
+      style: 'normal',
+    },
+    {
+      path: '../../public/fonts/Anuphan-Regular.ttf',
+      weight: '400',
+      style: 'normal',
+    },
+    {
+      path: '../../public/fonts/Anuphan-Medium.ttf',
+      weight: '500',
+      style: 'normal',
+    },
+    {
+      path: '../../public/fonts/Anuphan-SemiBold.ttf',
+      weight: '600',
+      style: 'normal',
+    },
+    {
+      path: '../../public/fonts/Anuphan-Bold.ttf',
+      weight: '700',
+      style: 'normal',
+    },
   ],
   display: 'swap',
 })
@@ -27,8 +55,26 @@ const geistMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
+  // ใช้ต่อหน้า URL ของรูป og — ต้องตั้งตอน build ไม่งั้น Next ใช้ localhost
+  metadataBase: process.env.NEXT_PUBLIC_SITE_URL
+    ? new URL(process.env.NEXT_PUBLIC_SITE_URL)
+    : undefined,
   title: 'SMtrack Dashboard',
   description: 'IoT telemetry monitoring dashboard',
+  icons: {
+    icon: [
+      { url: '/images/meta/favicon-16x16.png', sizes: '16x16' },
+      { url: '/images/meta/favicon-32x32.png', sizes: '32x32' },
+    ],
+    apple: '/images/meta/apple-touch-icon-180x180.png',
+  },
+  openGraph: {
+    title: 'SMtrack Dashboard',
+    description: 'IoT telemetry monitoring dashboard',
+    images: [
+      { url: '/images/meta/thanes-og-image.png', width: 1200, height: 630 },
+    ],
+  },
 }
 
 /** stamp ธีมลง <html> ก่อน paint เพื่อไม่ให้จอกระพริบตอนโหลด */

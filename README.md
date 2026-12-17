@@ -19,6 +19,7 @@ npm run dev   # http://localhost:3100
 | `NEXT_PUBLIC_ENABLED_PRODUCTS` | ระบบที่เปิด เช่น `smtrack,legacy,tlog` (ไม่ตั้ง = `smtrack`) | build |
 | `NEXT_PUBLIC_LEGACY_API_BASE_URL` | legacy backend | build |
 | `NEXT_PUBLIC_LEGACY_WRITES_ENABLED` | `true` = เปิดการเขียน legacy (หลัง cutover เท่านั้น) | build |
+| `NEXT_PUBLIC_SITE_URL` | URL ของเว็บนี้ ใช้กับรูปตัวอย่างตอนแชร์ลิงก์ | build |
 | `TLOG_API_BASE_URL` | ปลายทางของ proxy tlog | รัน (ฝั่ง server) |
 
 ตัวแปร build-time ต้องส่งเป็น build arg ใน Docker

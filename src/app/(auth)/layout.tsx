@@ -7,14 +7,14 @@ export default function AuthLayout({
   children: React.ReactNode
 }) {
   return (
-    <div className="relative min-h-screen bg-base-200 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <div className="absolute right-3 top-3 z-10">
+    <div className="relative flex min-h-screen flex-col bg-base-200 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <div className="absolute right-3 top-3 z-10 rounded-full bg-base-100">
         <ThemeToggle />
       </div>
 
       <AuthBrandPanel />
 
-      <div className="flex min-h-screen items-center justify-center p-4 lg:min-h-0">
+      <div className="flex flex-1 items-center justify-center p-4">
         {children}
       </div>
     </div>
