@@ -18,9 +18,9 @@ import {
 
 import {
   canManageDevices,
-  canManageTlog,
   canManageTenants,
   canManageService,
+  canManageSystemFiles,
   canManageUsers,
   type PermissionSubject,
 } from '@/lib/permissions'
@@ -77,21 +77,9 @@ const PRODUCT_NAV_ITEMS: Record<ProductId, NavItem[]> = {
       label: 'ประวัติแจ้งเตือนรุ่นเดิม',
       icon: History,
     },
-    {
-      href: '/legacy/backup',
-      label: 'Archive รุ่นเดิม',
-      icon: Archive,
-      can: canManageService,
-    },
   ],
   tlog: [
     { href: '/tlog/devices', label: 'อุปกรณ์ tlog', icon: Snowflake },
-    {
-      href: '/tlog/firmware',
-      label: 'เฟิร์มแวร์ tlog',
-      icon: UploadCloud,
-      can: canManageTlog,
-    },
   ],
 }
 
@@ -142,14 +130,28 @@ export const SETTINGS_ITEM: NavItem = {
       label: 'เฟิร์มแวร์',
       icon: UploadCloud,
       product: 'smtrack',
-      can: canManageDevices,
+      can: canManageSystemFiles,
+    },
+    {
+      href: '/settings/firmware/tlog',
+      label: 'เฟิร์มแวร์ tlog',
+      icon: UploadCloud,
+      product: 'tlog',
+      can: canManageSystemFiles,
     },
     {
       href: '/settings/backup',
       label: 'Backup / Archive',
       icon: Archive,
       product: 'smtrack',
-      can: canManageService,
+      can: canManageSystemFiles,
+    },
+    {
+      href: '/settings/backup/legacy',
+      label: 'Archive รุ่นเดิม',
+      icon: Archive,
+      product: 'legacy',
+      can: canManageSystemFiles,
     },
   ],
 }

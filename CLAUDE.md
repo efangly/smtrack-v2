@@ -170,7 +170,7 @@ npm test
 ### ระบบที่ tenant ใช้ได้ (claim `products`)
 
 - แต่ละ tenant เปิดใช้ระบบไม่เท่ากัน ตั้งที่ auth และมากับ token — component ฝั่ง client ต้องใช้ `useProducts()` (env ∩ claim, ว่างก่อน hydrate) ห้ามใช้ `ENABLED_PRODUCTS` / `isProductEnabled` ตรง ๆ ยกเว้น `notFound()` ใน layout
-- หน้าของระบบใดต้องอยู่ใต้ `ProductGuard` (`components/features/auth/`) รวม `/notifications`, `/repairs`, `/warranty` และ `/settings/{devices,firmware,backup}` ที่เป็นของ smtrack; เมนูในตั้งค่าใช้ `NavItem.product`
+- หน้าของระบบใดต้องอยู่ใต้ `ProductGuard` (`components/features/auth/`) รวม `/notifications`, `/repairs`, `/warranty` และ `/settings/{devices,firmware,backup}` ที่เป็นของ smtrack; เมนูในตั้งค่าใช้ `NavItem.product` ส่วน `/settings/backup/legacy` และ `/settings/firmware/tlog` อยู่นอก layout ของระบบ จึงเรียก `notFound()` และครอบ `ProductGuard` ในหน้าเอง
 - ไม่มีระบบนั้น = ห้ามยิง API หรือเปิด stream ของมัน (backend ตอบ 403) — `useSseChannels(null)` = ไม่เปิด
 - ไม่มี claim หรือ `Tenant.products` = auth รุ่นเก่า ให้ถือว่าไม่จำกัด ส่วน `[]` = ไม่ได้เปิดสักระบบ
 - ฟอร์มที่เลือก tenant ให้อุปกรณ์ต้องกรองด้วย `tenantsWithProduct()` เพราะ backend ไม่รู้ product ของ tenant ปลายทาง
@@ -192,7 +192,7 @@ npm test
 - ไม่มี SSE จึง refetch ตามรอบ (`useLegacyQueries`), รายการแจ้งเตือนแบ่งหน้าฝั่ง client
 - `hospital`/`ward` ใช้ id เดียวกับ tenant/department ของ auth และ legacy เก็บชื่อไว้บนอุปกรณ์เอง ต้องส่ง `hospitalName`/`wardName` คู่กับ id เสมอ
 - การเขียนทุกอย่างปิดจนกว่าจะ cutover (`NEXT_PUBLIC_LEGACY_WRITES_ENABLED=true`) ฟังก์ชันเขียนใหม่ต้องเรียก `assertLegacyWritable()`
-- `/legacy/backup` export ได้เฉพาะเดือนที่จบแล้วและยังไม่มีไฟล์ (`exportBlocker`) — export ซ้ำจะเขียนทับ archive ด้วยข้อมูลที่อาจเหลือไม่ครบ
+- `/settings/backup/legacy` export ได้เฉพาะเดือนที่จบแล้วและยังไม่มีไฟล์ (`exportBlocker`) — export ซ้ำจะเขียนทับ archive ด้วยข้อมูลที่อาจเหลือไม่ครบ
 
 ### tlog (`/tlog/*`)
 
@@ -224,7 +224,8 @@ npm test
 
 ### เมนูตั้งค่า (`/settings/*`)
 
-- โครง: `/settings` redirect ไป `/settings/account` แล้วมี `notifications` (ตั้งค่าเสียงแจ้งเตือน), `users`, `tenants`, `devices`, `firmware`, `backup` เป็น sub-route
+- โครง: `/settings` redirect ไป `/settings/account` แล้วมี `notifications` (ตั้งค่าเสียงแจ้งเตือน), `users`, `tenants`, `devices`, `firmware`, `firmware/tlog`, `backup`, `backup/legacy` เป็น sub-route
+- หน้า backup และคลังเฟิร์มแวร์ของทุกระบบอยู่ในเมนูตั้งค่าเท่านั้น (ห้ามใส่ในเมนูหลัก) เห็นและเข้าได้เฉพาะ SUPER (`canManageSystemFiles`)
 - ไม่มีเมนู/route แยกสำหรับ department — จัดการผ่าน section ในโมดัลแก้ไข tenant (`TenantDepartmentsSection`) ที่ `/settings/tenants` (`/settings/hospitals` เป็น redirect) แก้ label profile ได้ในโมดัลเดียวกัน (`TenantLabelsSection`)
 - ห้ามเขียนคำว่า "โรงพยาบาล"/"วอร์ด" ตายตัวใน UI (ใช้นอกโรงพยาบาลด้วย) ให้ใช้ `useTenantWords(tenant?)`: ระบุ tenant = คำของ tenant นั้น, ไม่ระบุ = คำร่วมของทุก tenant ที่เห็น (ต่างกัน = "องค์กร"/"แผนก") เมนูที่ชื่อขึ้นกับ label ใช้ `NavItem.word`
 - `PUT /auth/tenant/:id/labels` แทนที่ทั้งชุด และ `GET` เติมค่าเริ่มต้นมาให้ จึงส่งเฉพาะ key ที่ต่างจากค่าเริ่มต้น (`toLabelsPayload`)

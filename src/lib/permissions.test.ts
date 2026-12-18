@@ -5,6 +5,7 @@ import {
   canManageService,
   canManageTlog,
   canPublishTlogFirmware,
+  canManageSystemFiles,
   canManageUsers,
   canManageDepartments,
   isPendingApproval,
@@ -34,6 +35,7 @@ const EXPECTED: [string, (user: PermissionSubject) => boolean, string[]][] = [
   // foam: `JWT_ADMIN_ROLES` ค่าเริ่มต้น
   ['canManageTlog', canManageTlog, ['SUPER', 'ADMIN']],
   ['canPublishTlogFirmware', canPublishTlogFirmware, ['SUPER']],
+  ['canManageSystemFiles', canManageSystemFiles, ['SUPER']],
   [
     'canManageUsers',
     canManageUsers,
