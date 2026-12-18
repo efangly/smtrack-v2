@@ -244,6 +244,12 @@ npm test
 - `PUT /log/devices/:serial` ใช้ **serial** ไม่ใช่ `Device.id`; `serial`/`staticName` แก้ผ่านฟอร์มไม่ได้ (เปลี่ยนกล่องใช้ swap)
 - `ward` ที่เหลือใน `Repair` เป็นข้อความอิสระ ไม่ใช่ `departmentId`
 
+### หน้า public (legal)
+
+- `/privacy-policy` และ `/terms-conditions` อยู่ใน `src/app/(legal)/` เป็น static page นอก auth guard โดยตั้งใจ — mobile app ลิงก์มาที่ path นี้ ห้ามเปลี่ยน path
+- `src/proxy.ts` ยกเว้นผ่าน `PUBLIC_PATHS`; ถ้าเพิ่มหน้า public ใหม่ต้องเพิ่มที่นั่นด้วย และ layout ห้ามอ่าน token/store ของ auth
+- เนื้อหาคัดลอกจาก siamatic.co.th ตามต้นฉบับ (JSX ในแต่ละ `page.tsx`, กรอบใช้ `LegalDocument`); e2e อยู่ที่ `e2e/legal.spec.ts`
+
 ### ข้อควรระวังเรื่อง e2e
 
 - รันด้วย `E2E_ADMIN_USERNAME` / `E2E_ADMIN_PASSWORD` ไม่งั้นเทสที่ต้อง login จะถูกข้ามเงียบ ๆ
