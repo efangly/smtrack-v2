@@ -114,4 +114,9 @@ rollback: ถอย backend ก่อน auth เสมอ
 
 ## สถานะ
 
-โค้ดเสร็จทุก repo แล้ว (branch `feat/tenant-products` ใน `auth` และ dashboard, `feat/product-claim` ใน `backend`, `legacy_backend`, `foam`) **ยังไม่ deploy และยังไม่ได้รัน backfill**
+deploy ครบทุก repo แล้วเมื่อ 2026-12-17 และตั้งค่าเริ่มต้นให้ 254 จาก 266 tenant ตามอุปกรณ์ที่มี (ผ่าน `PUT /auth/tenant/:id/products` ไม่ได้ใช้ SQL)
+
+- 12 tenant ที่ไม่มีอุปกรณ์ยังเป็น `[]`
+- tlog ตรวจได้เฉพาะ tenant ของบัญชีที่ใช้ตั้งค่า tenant อื่นที่ใช้ tlog ต้องเปิดเอง
+- ยังไม่ได้ทดสอบ 403 บนของจริงด้วยบัญชีที่ไม่ใช่ SUPER
+- `legacy_backend` ไม่มี Application ใน Argo CD ต้อง `kubectl apply -k smtrack-legacy-v2` เองหลัง CI ทุกครั้ง
