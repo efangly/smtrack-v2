@@ -250,6 +250,11 @@ npm test
 - `src/proxy.ts` ยกเว้นผ่าน `PUBLIC_PATHS`; ถ้าเพิ่มหน้า public ใหม่ต้องเพิ่มที่นั่นด้วย และ layout ห้ามอ่าน token/store ของ auth
 - เนื้อหาคัดลอกจาก siamatic.co.th ตามต้นฉบับ (JSX ในแต่ละ `page.tsx`, กรอบใช้ `LegalDocument`); e2e อยู่ที่ `e2e/legal.spec.ts`
 
+### เลขเวอร์ชันบน UI
+
+- มาจาก git tag ไม่ใช่ `package.json` — CI ส่ง `git describe --tags --always` เป็น build arg `APP_VERSION` แล้ว `appVersion()` ใน `next.config.ts` แปลงเป็น `NEXT_PUBLIC_APP_VERSION` (ตรง tag = `0.2.0`, หลัง tag = `0.2.0-3-g1286735`, ไม่มี APP_VERSION = ใช้ `package.json`)
+- ออกเวอร์ชันใหม่: ติด tag ก่อน push เสมอ `git tag v0.2.0 && git push origin main v0.2.0` ถ้า push main ก่อนแล้วค่อย tag ทีหลัง image ที่ build ไปแล้วจะไม่เปลี่ยนเลข
+
 ### ข้อควรระวังเรื่อง e2e
 
 - รันด้วย `E2E_ADMIN_USERNAME` / `E2E_ADMIN_PASSWORD` ไม่งั้นเทสที่ต้อง login จะถูกข้ามเงียบ ๆ
