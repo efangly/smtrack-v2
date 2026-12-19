@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 
 import { LoginForm } from '@/components/features/auth/LoginForm'
 import { LoginGuard } from '@/components/features/auth/LoginGuard'
+import { LegalLinks } from '@/components/features/legal/LegalLinks'
 import { AppLogo } from '@/components/ui/AppLogo'
 
 export const dynamic = 'force-dynamic'
@@ -32,6 +33,7 @@ export default function LoginPage() {
         <p className="mt-4 text-center text-xs text-base-content/50">
           SMtrack · ระบบเฝ้าระวังอุณหภูมิตู้แช่เย็น
         </p>
+        <LegalLinks className="mt-2 text-xs text-base-content/60" />
       </div>
     </LoginGuard>
   )

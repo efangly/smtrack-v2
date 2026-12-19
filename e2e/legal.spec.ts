@@ -8,6 +8,16 @@ const PAGES = [
   { path: '/terms-conditions', heading: 'ข้อกำหนดในการให้บริการ' },
 ]
 
+test('หน้า login มีลิงก์ไปนโยบายและข้อกำหนด', async ({ page }) => {
+  await page.goto('/login')
+  for (const { path, heading } of PAGES) {
+    await expect(page.getByRole('link', { name: heading })).toHaveAttribute(
+      'href',
+      path,
+    )
+  }
+})
+
 for (const { path, heading } of PAGES) {
   test(`${path} เปิดได้โดยไม่ต้อง login`, async ({ page }) => {
     await page.goto(path)
