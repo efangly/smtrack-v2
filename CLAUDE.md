@@ -199,6 +199,7 @@ npm test
 - backend คือ `foam` (wiki `../docs/tlog/`) ไม่มี CORS จึงเรียกผ่าน proxy `src/app/api/tlog/[...path]/route.ts` → `TLOG_API_BASE_URL` (env ฝั่ง server อ่านตอนรัน) proxy ส่งต่อ GET/POST/PATCH/DELETE โดยให้ `foam` ตรวจสิทธิ์ และ `/api/*` ไม่ผ่าน `src/proxy.ts`
 - `tlogApiClient` ไม่แกะ envelope, field เป็น snake_case, list ใช้ `limit`/`offset` ไม่มี `total` (records/events เรียงเก่า → ใหม่ ต้องดึงให้ครบด้วย `getAllPages`)
 - เวลาเป็น UTC จริง ใช้ formatter ใน `@/lib/utils` ได้ (ต่างจาก legacy)
+- แผนที่เส้นทางในหน้า trip (`TlogRouteCard` → `TlogRouteMap`) ใช้ Leaflet + OpenStreetMap ทำตามแอป iOS พิกัดมาจาก records ที่หน้า trip โหลดอยู่แล้ว — เบราว์เซอร์ดึง tile จาก `tile.openstreetmap.org` ตรง (มีนโยบายจำกัดการใช้งานหนัก), โหลดแผนที่ด้วย `next/dynamic` `ssr: false` และ e2e ต้อง mock tile; หมุดมีเลขลำดับการเดินทาง (จุดติดกันในรัศมี 50 ม. นับเป็นตำแหน่งเดียว, `groupStops` ซ่อน/รวมเลขที่ทับกันตามระดับซูม โดยไม่ทิ้งจุดเริ่ม จุดสุดท้าย และแจ้งเตือน)
 - สถานะติดต่อใช้ `tlogConnectivity(last_seen_at)` **ห้ามใช้ `online`**
 - SSE อ่านด้วย fetch stream (`useTlogStream`) หนึ่ง connection ต่อแท็บ mount ที่ `(main)/layout.tsx` เมื่อเปิด tlog ห้ามเปิดเพิ่ม — ข้อมูลอุปกรณ์อ่านจาก React Query cache ที่ถูก patch, `alarm` และสถานะ stream อ่านจาก `useTlogAlarmStore`
 - การจัดการใช้ `canManageTlog` (SUPER, ADMIN ตาม `JWT_ADMIN_ROLES`), ฝั่ง `foam` ปฏิเสธ field ที่ไม่รู้จักใน body

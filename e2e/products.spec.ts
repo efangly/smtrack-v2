@@ -43,6 +43,35 @@ const tlogDevice = {
   last_status: { temp: { ok: true, c: 4.5 }, trip: { active: false } },
 }
 
+const tripRecord = (seq: number, event: string, latitude: number | null) => ({
+  trip_id: 't1',
+  seq,
+  timestamp: now.toISOString(),
+  event,
+  temp: 4.5,
+  tempmin: 2,
+  tempmax: 8,
+  alarm: '',
+  gnssstate: latitude === null ? 'none' : 'fix',
+  latitude,
+  longitude: latitude === null ? null : 100.5 + seq / 100,
+})
+
+const tripRecords: Record<string, ReturnType<typeof tripRecord>[]> = {
+  t1: [
+    tripRecord(0, 'TRIP_START', 13.7),
+    tripRecord(1, 'ALARM_HIGH', 13.71),
+    tripRecord(2, 'TRIP_STOP', 13.72),
+  ],
+  t2: [tripRecord(0, 'TRIP_START', null)],
+}
+
+// PNG 1x1 แทน tile — e2e ต้องไม่ยิง OpenStreetMap จริง
+const TILE = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+)
+
 async function mockProducts(page: Page, { legacyDown = false } = {}) {
   await page.route('http://legacy.test.invalid/**', (route) => {
     const headers = {
@@ -66,6 +95,10 @@ async function mockProducts(page: Page, { legacyDown = false } = {}) {
     })
   })
 
+  await page.route('https://tile.openstreetmap.org/**', (route) =>
+    route.fulfill({ contentType: 'image/png', body: TILE }),
+  )
+
   await page.route('**/api/tlog/**', (route) => {
     const path = new URL(route.request().url()).pathname.replace(
       '/api/tlog',
@@ -85,6 +118,32 @@ async function mockProducts(page: Page, { legacyDown = false } = {}) {
     if (path === '/devices') return route.fulfill({ json: [tlogDevice] })
     if (path === `/devices/${tlogDevice.sn}`) {
       return route.fulfill({ json: tlogDevice })
+    }
+    const trip = path.match(/^\/trips\/([^/]+)(\/records)?$/)
+    if (trip) {
+      const [, id, records] = trip
+      if (records) {
+        const offset = Number(
+          new URL(route.request().url()).searchParams.get('offset') ?? 0,
+        )
+        return route.fulfill({ json: offset ? [] : tripRecords[id] })
+      }
+      return route.fulfill({
+        json: {
+          trip_id: id,
+          sn: tlogDevice.sn,
+          trip_date: '20261228',
+          trip_number: 1,
+          complete: true,
+          acked_upto: 2,
+          last_seq: 2,
+          started_at: now.toISOString(),
+          ended_at: now.toISOString(),
+          min_temp: 4.5,
+          max_temp: 4.5,
+          alarms: 1,
+        },
+      })
     }
     if (path.endsWith('/config')) {
       return route.fulfill({ json: { server_rev: 0, settings: null } })
@@ -136,4 +195,25 @@ test('legacy device list shows readings', async ({ page }) => {
 
   await expect(page.getByRole('link', { name: 'LEGACY-E2E' })).toBeVisible()
   await expect(page.getByText('(สูงเกินเกณฑ์)')).toBeVisible()
+})
+
+test('tlog trip shows its route on a map', async ({ page }) => {
+  await mockProducts(page)
+  await page.goto(`/tlog/devices/${tlogDevice.sn}/trips/t1`)
+
+  // สามตำแหน่งบนเส้นทาง เรียงเลขตามลำดับการเดินทาง
+  await expect(page.locator('.tlog-stop')).toHaveText(['1', '2', '3'])
+  await page.getByRole('button', { name: 'ดูแผนที่เต็มจอ' }).click()
+  const dialog = page.getByRole('dialog', { name: 'แผนที่เส้นทาง' })
+  await expect(dialog.locator('.tlog-stop')).toHaveCount(3)
+  await dialog.getByRole('button', { name: 'ปิด' }).click()
+  await expect(dialog).toBeHidden()
+})
+
+test('tlog trip without positions has no map', async ({ page }) => {
+  await mockProducts(page)
+  await page.goto(`/tlog/devices/${tlogDevice.sn}/trips/t2`)
+
+  await expect(page.getByRole('button', { name: 'ดูตาราง' })).toBeVisible()
+  await expect(page.locator('.leaflet-container')).toHaveCount(0)
 })

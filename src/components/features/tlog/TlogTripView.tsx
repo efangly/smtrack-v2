@@ -21,6 +21,7 @@ import { tlogDevicePath } from '@/lib/products'
 import { formatDateTime, formatTimeShort } from '@/lib/utils'
 
 import { EVENT_LABELS, tripTitle } from './TlogDeviceDetail'
+import { TlogRouteCard } from './TlogRouteCard'
 
 const TABLE_LIMIT = 500
 
@@ -57,6 +58,7 @@ export function TlogTripView({ sn, tripId }: { sn: string; tripId: string }) {
       <Link href={tlogDevicePath(sn)} className="link self-start text-sm">
         ← กลับไปอุปกรณ์ {sn}
       </Link>
+      <TlogRouteCard records={records.data} />
       <Card
         title={`Trip ${tripTitle(trip.data.trip_date, trip.data.trip_number)}`}
         action={

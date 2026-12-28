@@ -64,6 +64,10 @@ export const TlogRecordSchema = z.object({
   tempmin: z.number().nullable(),
   tempmax: z.number().nullable(),
   alarm: z.string(),
+  // 'fix' | 'last' (ตำแหน่งเก่า) | 'none'
+  gnssstate: loose(z.string()),
+  latitude: loose(z.number().nullable()),
+  longitude: loose(z.number().nullable()),
 })
 export type TlogRecord = z.infer<typeof TlogRecordSchema>
 
