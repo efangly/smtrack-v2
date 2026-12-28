@@ -91,27 +91,27 @@ export function TlogWifiSection({
         }}
       >
         <label className="form-control">
-          <span className="label-text mb-1 block text-xs">SSID</span>
+          <span className="label-text mb-1 block text-sm">SSID</span>
           <input
-            className="input input-sm input-bordered w-full"
+            className="input input-bordered w-full"
             value={form.ssid}
             onChange={(event) => set({ ssid: event.target.value })}
           />
         </label>
         <label className="form-control">
-          <span className="label-text mb-1 block text-xs">รหัสผ่าน Wi-Fi</span>
+          <span className="label-text mb-1 block text-sm">รหัสผ่าน Wi-Fi</span>
           <input
             type="password"
             autoComplete="new-password"
-            className="input input-sm input-bordered w-full"
+            className="input input-bordered w-full"
             value={form.pass}
             onChange={(event) => set({ pass: event.target.value })}
           />
         </label>
         <label className="form-control">
-          <span className="label-text mb-1 block text-xs">ช่อง</span>
+          <span className="label-text mb-1 block text-sm">ช่อง</span>
           <select
-            className="select select-sm select-bordered w-full"
+            className="select select-bordered w-full"
             value={form.slot}
             onChange={(event) => set({ slot: event.target.value })}
           >
@@ -135,9 +135,9 @@ export function TlogWifiSection({
         {!form.dhcp &&
           Object.entries(STATIC_LABELS).map(([key, label]) => (
             <label key={key} className="form-control">
-              <span className="label-text mb-1 block text-xs">{label}</span>
+              <span className="label-text mb-1 block text-sm">{label}</span>
               <input
-                className="input input-sm input-bordered w-full"
+                className="input input-bordered w-full"
                 value={form[key as keyof typeof STATIC_LABELS]}
                 onChange={(event) => set({ [key]: event.target.value })}
               />

@@ -33,6 +33,7 @@ export function SearchableSelect({
   ariaLabel,
   placeholder = '',
   disabled = false,
+  size = 'sm',
   className = '',
   emptyText = 'ไม่พบรายการที่ตรงกับคำค้น',
   onBlur,
@@ -44,6 +45,7 @@ export function SearchableSelect({
   ariaLabel?: string
   placeholder?: string
   disabled?: boolean
+  size?: 'sm' | 'md'
   className?: string
   emptyText?: string
   onBlur?: () => void
@@ -196,7 +198,7 @@ export function SearchableSelect({
         role="combobox"
         type="text"
         autoComplete="off"
-        className="input input-sm input-bordered w-full pr-8"
+        className={`input input-bordered w-full pr-8 ${size === 'sm' ? 'input-sm' : ''}`}
         aria-label={ariaLabel}
         aria-expanded={open}
         aria-controls={listId}

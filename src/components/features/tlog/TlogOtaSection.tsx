@@ -2,7 +2,6 @@
 
 import { useRef, useState } from 'react'
 
-import { Card } from '@/components/ui/Card'
 import {
   ConfirmDialog,
   type ConfirmDialogHandle,
@@ -27,7 +26,7 @@ export const OTA_STATE_LABELS: Record<string, string> = {
   skipped: 'ข้าม',
 }
 
-export function TlogOtaCard({
+export function TlogOtaSection({
   sn,
   currentVersion,
 }: {
@@ -46,10 +45,13 @@ export function TlogOtaCard({
   const clearRef = useRef<ConfirmDialogHandle>(null)
 
   return (
-    <Card
-      title="อัปเดตเฟิร์มแวร์ (OTA)"
-      description={`เวอร์ชันปัจจุบัน: ${currentVersion || 'ไม่ทราบ'}`}
-    >
+    <div className="flex flex-col gap-3 border-t border-base-300 pt-4">
+      <div>
+        <h3 className="text-sm font-semibold">อัปเดตเฟิร์มแวร์ (OTA)</h3>
+        <p className="text-sm text-base-content/60">
+          เวอร์ชันปัจจุบัน: {currentVersion || 'ไม่ทราบ'}
+        </p>
+      </div>
       {job.data && (
         <div className="flex flex-col gap-1 text-sm">
           <p>
@@ -58,7 +60,7 @@ export function TlogOtaCard({
               {OTA_STATE_LABELS[job.data.state] ?? job.data.state}
             </span>
             {job.data.reason ? ` — ${job.data.reason}` : ''}
-            <span className="ml-2 text-xs text-base-content/60">
+            <span className="ml-2 text-sm text-base-content/60">
               {formatDateTime(job.data.updated_at)}
             </span>
           </p>
@@ -72,7 +74,7 @@ export function TlogOtaCard({
       )}
       <div className="flex flex-wrap items-center gap-2">
         <select
-          className="select select-sm select-bordered w-auto"
+          className="select select-bordered w-auto"
           aria-label="เลือกเฟิร์มแวร์"
           value={selected}
           onChange={(event) => setSelected(event.target.value)}
@@ -119,6 +121,6 @@ export function TlogOtaCard({
           if (firmware) start.mutate({ sn, firmwareId: firmware.id })
         }}
       />
-    </Card>
+    </div>
   )
 }

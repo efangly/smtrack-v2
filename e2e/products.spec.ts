@@ -175,6 +175,7 @@ test('overview combines the systems and links to each device', async ({
 
   await table.getByRole('link', { name: 'กล่องขนส่ง' }).click()
   await expect(page).toHaveURL('/tlog/devices/TLOG-E2E')
+  await page.getByRole('button', { name: 'ตั้งค่าอุปกรณ์' }).click()
   await expect(page.getByText('อุปกรณ์ยังไม่เคยส่งค่าตั้ง')).toBeVisible()
 })
 

@@ -1,10 +1,10 @@
 'use client'
 
+import { Settings } from 'lucide-react'
 import { useRef, useState } from 'react'
 import toast from 'react-hot-toast'
 
 import { Badge } from '@/components/ui/Badge'
-import { Card } from '@/components/ui/Card'
 import {
   ConfirmDialog,
   type ConfirmDialogHandle,
@@ -17,12 +17,10 @@ import {
   isTripLocked,
 } from '@/lib/api/tlog/config'
 import { pushTlogConfig } from '@/lib/api/tlog/manage'
-import type {
-  TlogConfigRevision,
-  TlogSettings,
-} from '@/lib/api/tlog/schemas'
+import type { TlogConfigRevision, TlogSettings } from '@/lib/api/tlog/schemas'
 import { formatDateTime } from '@/lib/utils'
 
+import { TlogOtaSection } from './TlogOtaSection'
 import { TlogWifiSection } from './TlogWifiSection'
 
 const STATE_BADGE: Record<
@@ -89,12 +87,12 @@ function ConfigForm({
             setValues((all) => ({ ...all, [key]: next }))
           return (
             <label key={key} className="form-control">
-              <span className="label-text mb-1 block text-xs">
+              <span className="label-text mb-1 block text-sm">
                 {CONFIG_LABELS[key] ?? key}
               </span>
               {typeof current === 'boolean' ? (
                 <select
-                  className="select select-sm select-bordered w-full"
+                  className="select select-bordered w-full"
                   value={value}
                   disabled={locked}
                   onChange={(event) => change(event.target.value)}
@@ -104,7 +102,7 @@ function ConfigForm({
                 </select>
               ) : (
                 <input
-                  className="input input-sm input-bordered w-full"
+                  className="input input-bordered w-full"
                   inputMode={typeof current === 'string' ? 'text' : 'decimal'}
                   value={value}
                   disabled={locked}
@@ -112,12 +110,12 @@ function ConfigForm({
                 />
               )}
               {locked && (
-                <span className="mt-1 text-xs text-warning">
+                <span className="mt-1 text-sm text-warning">
                   แก้ไม่ได้ระหว่าง trip
                 </span>
               )}
               {invalid.includes(key) && (
-                <span className="mt-1 text-xs text-error">ต้องเป็นตัวเลข</span>
+                <span className="mt-1 text-sm text-error">ต้องเป็นตัวเลข</span>
               )}
             </label>
           )
@@ -142,13 +140,68 @@ function ConfigForm({
   )
 }
 
-export function TlogConfigCard({
+export function TlogSettingsDialog({
   sn,
+  currentVersion,
   tripActive,
 }: {
   sn: string
+  currentVersion: string
   tripActive: boolean
 }) {
+  const [open, setOpen] = useState(false)
+  const canManage = useCanManageTlog()
+  const history = useTlogConfigHistory(sn)
+  // ประวัติเรียง rev ใหม่ก่อน; `foam` รวมคำสั่งที่ค้างเข้า rev ถัดไป
+  const waiting = history.data?.[0]?.state === 'pending'
+
+  return (
+    <>
+      {waiting && <Badge tone="neutral">{STATE_BADGE.pending.label}</Badge>}
+      <button
+        type="button"
+        className="btn btn-sm"
+        onClick={() => setOpen(true)}
+      >
+        <Settings className="h-4 w-4" aria-hidden="true" />
+        ตั้งค่าอุปกรณ์
+      </button>
+
+      {/* mount เมื่อเปิดเท่านั้น ปิดแล้วรหัส Wi-Fi ที่พิมพ์ค้างไว้ต้องหายไป */}
+      {open && (
+        <dialog
+          ref={(dialog) => {
+            if (dialog && !dialog.open) dialog.showModal()
+          }}
+          className="modal"
+          aria-label="ตั้งค่าอุปกรณ์"
+          // React ส่ง `close` ของกล่องยืนยันที่ซ้อนอยู่ขึ้นมาด้วย
+          onClose={(event) => {
+            if (event.target === event.currentTarget) setOpen(false)
+          }}
+        >
+          <div className="modal-box flex max-w-4xl flex-col gap-4">
+            {/* ส่วนบนยังโหลดอยู่ตอนเปิด ไม่งั้นโฟกัสไปตกที่ช่องด้านล่างและจอเลื่อนตาม */}
+            <h3 tabIndex={-1} className="text-lg font-bold outline-none">
+              ตั้งค่าอุปกรณ์
+            </h3>
+            <SettingsBody sn={sn} tripActive={tripActive} />
+            {canManage && (
+              <TlogOtaSection sn={sn} currentVersion={currentVersion} />
+            )}
+            <div className="modal-action">
+              <form method="dialog">
+                <button className="btn">ปิด</button>
+              </form>
+            </div>
+          </div>
+        </dialog>
+      )}
+    </>
+  )
+}
+
+function SettingsBody({ sn, tripActive }: { sn: string; tripActive: boolean }) {
   const config = useTlogConfig(sn)
   const history = useTlogConfigHistory(sn)
   const canManage = useCanManageTlog()
@@ -162,12 +215,12 @@ export function TlogConfigCard({
   }
 
   return (
-    <Card
-      title="ค่าตั้งของอุปกรณ์"
-      description={
-        config.data ? `rev ที่อุปกรณ์ใช้อยู่: ${config.data.server_rev}` : ''
-      }
-    >
+    <>
+      {config.data && (
+        <p className="text-sm text-base-content/60">
+          rev ที่อุปกรณ์ใช้อยู่: {config.data.server_rev}
+        </p>
+      )}
       {config.isLoading ? (
         <span className="loading loading-spinner loading-md" />
       ) : !config.data ? (
@@ -200,7 +253,7 @@ export function TlogConfigCard({
         <dl className="grid gap-3 text-sm sm:grid-cols-3">
           {Object.entries(settings.config).map(([key, value]) => (
             <div key={key}>
-              <dt className="text-xs text-base-content/60">
+              <dt className="text-sm text-base-content/60">
                 {CONFIG_LABELS[key] ?? key}
               </dt>
               <dd>{String(value)}</dd>
@@ -211,7 +264,7 @@ export function TlogConfigCard({
 
       {history.data && history.data.length > 0 && (
         <div className="scrollbar-slim overflow-x-auto">
-          <table className="table table-zebra table-sm">
+          <table className="table table-zebra">
             <thead>
               <tr>
                 <th>rev</th>
@@ -233,7 +286,7 @@ export function TlogConfigCard({
                       {describe(revision)}
                       {Object.entries(revision.errors ?? {}).map(
                         ([key, message]) => (
-                          <span key={key} className="block text-xs text-error">
+                          <span key={key} className="block text-sm text-error">
                             {key}: {message}
                           </span>
                         ),
@@ -252,6 +305,6 @@ export function TlogConfigCard({
           </table>
         </div>
       )}
-    </Card>
+    </>
   )
 }

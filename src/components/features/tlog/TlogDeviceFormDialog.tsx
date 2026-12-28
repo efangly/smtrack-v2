@@ -86,9 +86,9 @@ export const TlogDeviceFormDialog = forwardRef<TlogDeviceFormDialogHandle>(
             className="mt-4 flex flex-col gap-3"
           >
             <label className="form-control">
-              <span className="label-text mb-1 block text-xs">Serial *</span>
+              <span className="label-text mb-1 block text-sm">Serial *</span>
               <input
-                className="input input-sm input-bordered w-full font-mono read-only:opacity-60"
+                className="input input-bordered w-full font-mono read-only:opacity-60"
                 readOnly={!!editing}
                 {...register('sn', {
                   validate: (value) =>
@@ -97,29 +97,29 @@ export const TlogDeviceFormDialog = forwardRef<TlogDeviceFormDialogHandle>(
                     'กรุณากรอก serial (ห้ามมี / + #)',
                 })}
               />
-              <span className="mt-1 text-xs text-error empty:hidden">
+              <span className="mt-1 text-sm text-error empty:hidden">
                 {errors.sn?.message}
               </span>
             </label>
 
             <label className="form-control">
-              <span className="label-text mb-1 block text-xs">ชื่ออุปกรณ์</span>
+              <span className="label-text mb-1 block text-sm">ชื่ออุปกรณ์</span>
               <input
-                className="input input-sm input-bordered w-full"
+                className="input input-bordered w-full"
                 {...register('name')}
               />
             </label>
 
             <label className="form-control">
-              <span className="label-text mb-1 block text-xs">สถานที่</span>
+              <span className="label-text mb-1 block text-sm">สถานที่</span>
               <input
-                className="input input-sm input-bordered w-full"
+                className="input input-bordered w-full"
                 {...register('location')}
               />
             </label>
 
             <div className="form-control">
-              <span className="label-text mb-1 block text-xs">
+              <span className="label-text mb-1 block text-sm">
                 {departmentWord} *
               </span>
               <Controller
@@ -128,6 +128,7 @@ export const TlogDeviceFormDialog = forwardRef<TlogDeviceFormDialogHandle>(
                 rules={{ required: `กรุณาเลือก${departmentWord}` }}
                 render={({ field }) => (
                   <SearchableSelect
+                    size="md"
                     ariaLabel={`เลือก${departmentWord}`}
                     placeholder={`เลือก${departmentWord}`}
                     options={sortedDepartments(tenant).map((item) => ({
@@ -139,7 +140,7 @@ export const TlogDeviceFormDialog = forwardRef<TlogDeviceFormDialogHandle>(
                   />
                 )}
               />
-              <span className="mt-1 text-xs text-error empty:hidden">
+              <span className="mt-1 text-sm text-error empty:hidden">
                 {errors.department_id?.message}
               </span>
             </div>

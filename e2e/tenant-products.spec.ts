@@ -116,3 +116,61 @@ test('a tenant without products sees why, and can open the account page', async 
   await expect(page).toHaveURL('/settings/account')
   await expect(page.getByText('ไม่ได้เปิดใช้ระบบ')).toHaveCount(0)
 })
+
+test('tlog device settings live in a dialog that survives a confirmation', async ({
+  page,
+}) => {
+  await signIn(page, ['tlog'])
+  const device = {
+    sn: 'TLOG-E2E',
+    tenant_id: 't1',
+    department_id: 'd1',
+    name: 'กล่องขนส่ง',
+    location: '',
+    fw_ver: '1.0.0',
+    online: false,
+    last_online_at: null,
+    last_seen_at: new Date().toISOString(),
+    last_status: { trip: { active: false } },
+  }
+  const settings = {
+    config: { sample_period_s: 60 },
+    editable: ['sample_period_s'],
+    trip_locked: [],
+    network: { wifi: [{ slot: 1, ssid: 'warehouse' }] },
+  }
+  // route ที่ลงทะเบียนทีหลังชนะ mock รวมใน signIn
+  await page.route('**/api/tlog/**', (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path.endsWith(`/devices/${device.sn}`)) {
+      return route.fulfill({ json: device })
+    }
+    if (path.endsWith('/config') && route.request().method() === 'GET') {
+      return route.fulfill({ json: { server_rev: 3, settings } })
+    }
+    if (path.endsWith('/ota')) {
+      return route.fulfill({ status: 404, json: { error: 'not found' } })
+    }
+    return route.fulfill({ json: [] })
+  })
+  await page.goto(`/tlog/devices/${device.sn}`)
+
+  const open = page.getByRole('button', { name: 'ตั้งค่าอุปกรณ์' })
+  const dialog = page.getByRole('dialog', { name: 'ตั้งค่าอุปกรณ์' })
+  await expect(page.getByLabel('รหัสผ่าน Wi-Fi')).toHaveCount(0)
+
+  await open.click()
+  await expect(
+    dialog.getByRole('heading', { name: 'ตั้งค่าอุปกรณ์' }),
+  ).toBeFocused()
+  await expect(dialog.getByText('อัปเดตเฟิร์มแวร์ (OTA)')).toBeVisible()
+  await dialog.getByLabel('รหัสผ่าน Wi-Fi').fill('not-a-real-password')
+  await dialog.getByRole('button', { name: 'ลบ Wi-Fi warehouse' }).click()
+  await page.getByRole('button', { name: 'ยกเลิก', exact: true }).click()
+  await expect(dialog).toBeVisible()
+
+  await dialog.getByRole('button', { name: 'ปิด', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  await open.click()
+  await expect(dialog.getByLabel('รหัสผ่าน Wi-Fi')).toHaveValue('')
+})

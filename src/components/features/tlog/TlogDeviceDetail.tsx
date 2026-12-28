@@ -1,5 +1,6 @@
 'use client'
 
+import { Pencil, Trash2 } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useRef, useState, type ReactNode } from 'react'
@@ -22,13 +23,12 @@ import { ApiError } from '@/lib/apiClient'
 import { tlogTripPath } from '@/lib/products'
 import { formatDateTime } from '@/lib/utils'
 
-import { TlogConfigCard } from './TlogConfigCard'
 import {
   TlogDeviceFormDialog,
   type TlogDeviceFormDialogHandle,
 } from './TlogDeviceFormDialog'
-import { TlogOtaCard } from './TlogOtaCard'
 import { TlogConnectivityBadge, TlogTemperature } from './TlogReading'
+import { TlogSettingsDialog } from './TlogSettingsDialog'
 
 const TRIPS_PER_PAGE = 10
 const EVENTS_SHOWN = 20
@@ -113,8 +113,13 @@ export function TlogDeviceDetail({ sn }: { sn: string }) {
       <Card
         title={device.name || device.sn}
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <TlogConnectivityBadge device={device} />
+            <TlogSettingsDialog
+              sn={device.sn}
+              currentVersion={device.fw_ver}
+              tripActive={!!trip?.active}
+            />
             {canManage && (
               <>
                 <button
@@ -122,14 +127,16 @@ export function TlogDeviceDetail({ sn }: { sn: string }) {
                   className="btn btn-sm"
                   onClick={() => formRef.current?.open(device)}
                 >
+                  <Pencil className="h-4 w-4" aria-hidden="true" />
                   แก้ไข
                 </button>
                 <button
                   type="button"
-                  className="btn btn-sm btn-error btn-outline"
+                  className="btn btn-sm text-error"
                   disabled={remove.isPending}
                   onClick={() => confirmRef.current?.showModal()}
                 >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
                   ลบ
                 </button>
               </>
@@ -140,7 +147,7 @@ export function TlogDeviceDetail({ sn }: { sn: string }) {
         <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
           {rows.map(([label, value]) => (
             <div key={label}>
-              <dt className="text-xs text-base-content/60">{label}</dt>
+              <dt className="text-sm text-base-content/60">{label}</dt>
               <dd className="font-medium break-words">{value}</dd>
             </div>
           ))}
@@ -164,10 +171,8 @@ export function TlogDeviceDetail({ sn }: { sn: string }) {
         </Card>
       )}
 
-      <TlogConfigCard sn={device.sn} tripActive={!!trip?.active} />
       {canManage && (
         <>
-          <TlogOtaCard sn={device.sn} currentVersion={device.fw_ver} />
           <TlogDeviceFormDialog ref={formRef} />
           <ConfirmDialog
             ref={confirmRef}
@@ -192,7 +197,7 @@ export function TlogDeviceDetail({ sn }: { sn: string }) {
           <p className="text-base-content/60">ยังไม่มี trip</p>
         ) : (
           <div className="scrollbar-slim overflow-x-auto">
-            <table className="table table-zebra table-sm">
+            <table className="table table-zebra">
               <thead>
                 <tr>
                   <th>Trip</th>
@@ -213,7 +218,7 @@ export function TlogDeviceDetail({ sn }: { sn: string }) {
                         {tripTitle(item.trip_date, item.trip_number)}
                       </Link>
                       {!item.complete && (
-                        <span className="ml-2 text-xs text-warning">
+                        <span className="ml-2 text-sm text-warning">
                           กำลังอัปโหลด
                         </span>
                       )}
@@ -256,7 +261,7 @@ export function TlogDeviceDetail({ sn }: { sn: string }) {
           <p className="text-base-content/60">ไม่มีเหตุการณ์</p>
         ) : (
           <div className="scrollbar-slim overflow-x-auto">
-            <table className="table table-zebra table-sm">
+            <table className="table table-zebra">
               <thead>
                 <tr>
                   <th>เวลา</th>
