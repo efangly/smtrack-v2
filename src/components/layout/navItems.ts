@@ -24,7 +24,11 @@ import {
   canManageUsers,
   type PermissionSubject,
 } from '@/lib/permissions'
-import { PRODUCT_LABELS, type ProductId } from '@/lib/products'
+import {
+  PRODUCT_LABELS,
+  tlogDevicePath,
+  type ProductId,
+} from '@/lib/products'
 
 export interface NavItem {
   href: string
@@ -172,4 +176,37 @@ export function getNavItem(pathname: string): NavItem | undefined {
   return ALL_ITEMS.find(
     (item) => item.href !== '/' && pathname.startsWith(`${item.href}/`),
   )
+}
+
+export interface Crumb {
+  label: string
+  /** ไม่มี = หน้าปัจจุบัน */
+  href?: string
+}
+
+// หน้าย่อยของรายการเหล่านี้คือ `<list>/<รหัสเครื่อง>` จึงแสดงรหัสต่อท้าย
+const DEVICE_LIST_PATHS = ['/smtrack/devices', '/legacy/devices', '/tlog/devices']
+
+/** ส่วนของ breadcrumb ที่ต่อจากชื่อระบบใน topbar — `title` คือชื่อเมนูของหน้านั้น */
+export function getBreadcrumbs(
+  pathname: string,
+  title: string,
+  /** ใช้แทนรหัสเครื่องใน URL เมื่อรู้ชื่ออุปกรณ์ */
+  deviceName?: string | null,
+): Crumb[] {
+  const item = getNavItem(pathname)
+  if (!item || item.href === pathname) return [{ label: title }]
+
+  const list = { label: title, href: item.href }
+  if (!DEVICE_LIST_PATHS.includes(item.href)) return [list]
+
+  const [sn, section] = pathname.slice(item.href.length + 1).split('/')
+  // smtrack ใช้ staticName, legacy กับ tlog ใช้ sn — มีแค่ tlog ที่มีหน้า trip
+  const serial = decodeURIComponent(sn)
+  if (section !== 'trips') return [list, { label: deviceName || serial }]
+  return [
+    list,
+    { label: serial, href: tlogDevicePath(serial) },
+    { label: 'Trip' },
+  ]
 }

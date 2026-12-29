@@ -62,10 +62,8 @@ export default async function DeviceDetailPage({
         deviceName={device.name}
       />
 
-      <Card
-        title="การแจ้งเตือน"
-        action={<NotificationLiveFeed serial={serial} />}
-      >
+      <Card title="การแจ้งเตือน">
+        <NotificationLiveFeed serial={serial} />
         <Suspense
           fallback={<span className="loading loading-spinner loading-md" />}
         >

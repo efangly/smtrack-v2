@@ -198,6 +198,19 @@ test('legacy device list shows readings', async ({ page }) => {
   await expect(page.getByText('(สูงเกินเกณฑ์)')).toBeVisible()
 })
 
+test('legacy device page goes back through the breadcrumb', async ({ page }) => {
+  await mockProducts(page)
+  await page.goto('/legacy/devices')
+  await page.getByRole('link', { name: 'LEGACY-E2E' }).click()
+
+  const breadcrumb = page.getByRole('navigation', { name: 'breadcrumb' })
+  await expect(breadcrumb.locator('[aria-current="page"]')).toHaveText(
+    'LEGACY-E2E',
+  )
+  await breadcrumb.getByRole('link', { name: 'อุปกรณ์รุ่นเดิม' }).click()
+  await expect(page).toHaveURL('/legacy/devices')
+})
+
 test('tlog trip shows its route on a map', async ({ page }) => {
   await mockProducts(page)
   await page.goto(`/tlog/devices/${tlogDevice.sn}/trips/t1`)
@@ -209,6 +222,18 @@ test('tlog trip shows its route on a map', async ({ page }) => {
   await expect(dialog.locator('.tlog-stop')).toHaveCount(3)
   await dialog.getByRole('button', { name: 'ปิด' }).click()
   await expect(dialog).toBeHidden()
+})
+
+test('tlog trip goes back through the breadcrumb', async ({ page }) => {
+  await mockProducts(page)
+  await page.goto(`/tlog/devices/${tlogDevice.sn}/trips/t1`)
+
+  const breadcrumb = page.getByRole('navigation', { name: 'breadcrumb' })
+  await breadcrumb.getByRole('link', { name: tlogDevice.sn }).click()
+  await expect(page).toHaveURL(`/tlog/devices/${tlogDevice.sn}`)
+  await breadcrumb.getByRole('link', { name: 'อุปกรณ์ tlog' }).click()
+  await expect(page).toHaveURL('/tlog/devices')
+  await expect(page.getByText('เชื่อมต่อสด')).toHaveCount(0)
 })
 
 test('tlog trip without positions has no map', async ({ page }) => {

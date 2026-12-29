@@ -86,12 +86,8 @@ export function DeviceNotificationsPanel() {
         </div>
       </div>
 
-      <Card
-        title="ประวัติการแจ้งเตือน"
-        action={
-          selectedSerial ? <NotificationLiveFeed serial={selectedSerial} /> : undefined
-        }
-      >
+      <Card title="ประวัติการแจ้งเตือน">
+        {selectedSerial && <NotificationLiveFeed serial={selectedSerial} />}
         {selectedSerial === ALL_DEVICES ? (
           <AllNotificationsList filter={queryFilter} />
         ) : (

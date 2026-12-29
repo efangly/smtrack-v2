@@ -1,10 +1,9 @@
 'use client'
 
-import { LiveStatus } from '@/components/ui/LiveStatus'
 import { useTelemetryLiveFeed } from '@/hooks/useTelemetryLiveFeed'
 
+/** เปิด stream ของอุปกรณ์ตัวนี้ไว้อัปเดตข้อมูล ไม่แสดงอะไรบนหน้า */
 export function TelemetryLiveFeed({ serial }: { serial: string }) {
-  const status = useTelemetryLiveFeed(serial)
-
-  return <LiveStatus status={status} />
+  useTelemetryLiveFeed(serial)
+  return null
 }

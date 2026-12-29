@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { useState } from 'react'
 import {
   CartesianGrid,
@@ -17,7 +16,6 @@ import {
 import { Card } from '@/components/ui/Card'
 import { useTlogTrip, useTlogTripRecords } from '@/hooks/useTlogQueries'
 import { ALARM_EVENTS, downsample, toTripPoints } from '@/lib/api/tlog/chart'
-import { tlogDevicePath } from '@/lib/products'
 import { formatDateTime, formatTimeShort } from '@/lib/utils'
 
 import { EVENT_LABELS, tripTitle } from './TlogDeviceDetail'
@@ -25,7 +23,7 @@ import { TlogRouteCard } from './TlogRouteCard'
 
 const TABLE_LIMIT = 500
 
-export function TlogTripView({ sn, tripId }: { sn: string; tripId: string }) {
+export function TlogTripView({ tripId }: { tripId: string }) {
   const trip = useTlogTrip(tripId)
   const records = useTlogTripRecords(tripId)
   const [asTable, setAsTable] = useState(false)
@@ -55,9 +53,6 @@ export function TlogTripView({ sn, tripId }: { sn: string; tripId: string }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <Link href={tlogDevicePath(sn)} className="link self-start text-sm">
-        ← กลับไปอุปกรณ์ {sn}
-      </Link>
       <TlogRouteCard records={records.data} />
       <Card
         title={`Trip ${tripTitle(trip.data.trip_date, trip.data.trip_number)}`}

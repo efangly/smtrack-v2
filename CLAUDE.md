@@ -158,7 +158,9 @@ npm test
 - component ที่ต้องใช้ข้อมูล/สถานะ stream กลาง (`NotificationBell`, `RecentNotificationsTicker`) ให้อ่านจาก store ห้ามเรียก `useSse`/`useSseChannels` เพิ่มเอง
 - ส่วน `useNotificationLiveFeed` / `useTelemetryLiveFeed` เป็น stream ราย serial คนละหน้าที่กัน ยังเปิด connection ของตัวเองตามปกติ
 - API ไม่มี endpoint การแจ้งเตือนรวมทุกอุปกรณ์ ตัวเลขใน bell จึงนับเฉพาะ event ที่เข้ามาระหว่างเปิดแอป
-- `useSseChannels` (`src/hooks/useSse.ts`) มี reconnect ในตัวด้วย exponential backoff + jitter (base 1s, cap 30s, ไม่จำกัดจำนวนครั้ง) เมื่อ connection หลุดจะไม่ค้าง `error` เฉย ๆ — จะลอง reconnect เองเรื่อย ๆ โดยไม่ต้อง refresh หน้า, สถานะระหว่างรอ retry คือ `reconnecting` (ดู `SseStatus`/`LiveStatus`)
+- `useSseChannels` (`src/hooks/useSse.ts`) มี reconnect ในตัวด้วย exponential backoff + jitter (base 1s, cap 30s, ไม่จำกัดจำนวนครั้ง) เมื่อ connection หลุดจะไม่ค้าง `error` เฉย ๆ — จะลอง reconnect เองเรื่อย ๆ โดยไม่ต้อง refresh หน้า, สถานะระหว่างรอ retry คือ `reconnecting` (ดู `SseStatus`)
+- UI ไม่แสดงป้ายสถานะ stream (ตั้งใจเอาออกเพื่อคืนพื้นที่) — `TelemetryLiveFeed` / `NotificationLiveFeed` จึงเปิด stream แล้ว `return null`
+- การย้อนกลับจากหน้าย่อยใช้ breadcrumb บน topbar (`getBreadcrumbs` ใน `navItems.ts`) ไม่ต้องใส่ลิงก์ "กลับ" ในหน้า
 
 ### หลายระบบ (multi-product)
 
